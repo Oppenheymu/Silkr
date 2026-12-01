@@ -60,7 +60,9 @@ void SKP_Silk_PLC(
         /****************************/
         SKP_Silk_PLC_conceal( psDec, psDecCtrl, signal, length );
 
-        psDec->lossCnt++;
+        if( psDec->lossCnt < NB_ATT ) {
+            psDec->lossCnt++;
+        }
     } else {
         /****************************/
         /* Update state             */

@@ -126,7 +126,7 @@ void SKP_Silk_range_decoder(
     SKP_uint32 base_Q32  = psRC->base_Q32;
     SKP_uint32 range_Q16 = psRC->range_Q16;
     SKP_int32  bufferIx  = psRC->bufferIx;
-    SKP_uint8  *buffer   = &psRC->buffer[ 4 ];
+
 
     if( psRC->error ) {
         /* Set output to zero */
@@ -204,7 +204,8 @@ void SKP_Silk_range_decoder(
             /* Make sure not to read beyond buffer */
             if( bufferIx < psRC->bufferLength ) {
                 /* Read one byte from buffer */
-                base_Q32 |= (SKP_uint32)buffer[ bufferIx++ ];
+                base_Q32 |= bufferIx + 4 < psRC->bufferLength ? psRC->buffer[ bufferIx + 4 ] : 0;
+                bufferIx++;
             }
         }
         /* Update base */
@@ -212,7 +213,8 @@ void SKP_Silk_range_decoder(
         /* Make sure not to read beyond buffer */
         if( bufferIx < psRC->bufferLength ) {
             /* Read one byte from buffer */
-            base_Q32 |= (SKP_uint32)buffer[ bufferIx++ ];
+            base_Q32 |= bufferIx + 4 < psRC->bufferLength ? psRC->buffer[ bufferIx + 4 ] : 0;
+            bufferIx++;
         }
     }
 
@@ -265,7 +267,9 @@ void SKP_Silk_range_dec_init(
     const SKP_int32                 bufferLength        /* I    buffer length (in bytes)                    */
 )
 {
-    /* check input */
+    SKP_int32 i;
+
+    /* Check input before reading the initial four-byte lookahead. */
     if( ( bufferLength > MAX_ARITHM_BYTES ) || ( bufferLength < 0 ) ) {
         psRC->error = RANGE_CODER_DEC_PAYLOAD_TOO_LONG;
         return;
@@ -275,11 +279,13 @@ void SKP_Silk_range_dec_init(
     SKP_memcpy( psRC->buffer, buffer, bufferLength * sizeof( SKP_uint8 ) );
     psRC->bufferLength = bufferLength;
     psRC->bufferIx = 0;
-    psRC->base_Q32 =
-        SKP_LSHIFT_uint( (SKP_uint32)buffer[ 0 ], 24 ) |
-        SKP_LSHIFT_uint( (SKP_uint32)buffer[ 1 ], 16 ) |
-        SKP_LSHIFT_uint( (SKP_uint32)buffer[ 2 ],  8 ) |
-                         (SKP_uint32)buffer[ 3 ];
+    psRC->base_Q32 = 0;
+    for( i = 0; i < 4; i++ ) {
+        psRC->base_Q32 = SKP_LSHIFT_uint( psRC->base_Q32, 8 );
+        if( i < bufferLength ) {
+            psRC->base_Q32 |= buffer[ i ];
+        }
+    }
     psRC->range_Q16 = 0x0000FFFF;
     psRC->error     = 0;
 }
@@ -356,7 +362,7 @@ void SKP_Silk_range_coder_check_after_decoding(
     bits_in_stream = SKP_Silk_range_coder_get_length( psRC, &nBytes );
 
     /* Make sure not to read beyond buffer */
-    if( nBytes - 1 >= psRC->bufferLength ) {
+    if( nBytes <= 0 || nBytes > psRC->bufferLength ) {
         psRC->error = RANGE_CODER_DECODER_CHECK_FAILED;
         return;
     }

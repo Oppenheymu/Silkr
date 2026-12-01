@@ -1,0 +1,30 @@
+use std::{env, fs, io, path::PathBuf};
+
+fn main() -> io::Result<()> {
+    let sdk = PathBuf::from("../../vendor/silk");
+    let source = sdk.join("src");
+    println!("cargo:rerun-if-changed={}", sdk.display());
+    println!("cargo:rerun-if-changed=src/shim.c");
+
+    let mut files = fs::read_dir(&source)?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<io::Result<Vec<_>>>()?;
+    files.retain(|path| path.extension().is_some_and(|extension| extension == "c"));
+    files.sort();
+
+    let mut build = cc::Build::new();
+    build
+        .std("c11")
+        .include(sdk.join("interface"))
+        .include(&source)
+        .define("NO_ASM", None)
+        .flag_if_supported("-fwrapv")
+        .file("src/shim.c")
+        .files(files);
+
+    if env::var("CARGO_CFG_TARGET_ENDIAN").as_deref() == Ok("big") {
+        build.define("_SYSTEM_IS_BIG_ENDIAN", None);
+    }
+    build.compile("silkr_sdk");
+    Ok(())
+}

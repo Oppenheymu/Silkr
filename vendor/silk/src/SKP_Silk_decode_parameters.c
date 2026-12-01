@@ -47,6 +47,10 @@ void SKP_Silk_decode_parameters(
     /************************/
     /* Decode sampling rate */
     /************************/
+    if( psRC->error ) {
+        return;
+    }
+
     /* only done for first frame of packet */
     if( psDec->nFramesDecoded == 0 ) {
         SKP_Silk_range_decoder( &Ix, psRC, SKP_Silk_SamplingRates_CDF, SKP_Silk_SamplingRates_offset );
@@ -142,7 +146,7 @@ void SKP_Silk_decode_parameters(
     SKP_memcpy( psDec->prevNLSF_Q15, pNLSF_Q15, psDec->LPC_order * sizeof( SKP_int ) );
 
     /* After a packet loss do BWE of LPC coefs */
-    if( psDec->lossCnt ) {
+    if( fullDecoding && psDec->lossCnt ) {
         SKP_Silk_bwexpander( psDecCtrl->PredCoef_Q12[ 0 ], psDec->LPC_order, BWE_AFTER_LOSS_Q16 );
         SKP_Silk_bwexpander( psDecCtrl->PredCoef_Q12[ 1 ], psDec->LPC_order, BWE_AFTER_LOSS_Q16 );
     }
@@ -216,6 +220,10 @@ void SKP_Silk_decode_parameters(
     /*********************************************/
     SKP_Silk_decode_pulses( psRC, psDecCtrl, q, psDec->frame_length );
 
+    if( psRC->error ) {
+        return;
+    }
+
     /*********************************************/
     /* Decode VAD flag                           */
     /*********************************************/
@@ -231,8 +239,21 @@ void SKP_Silk_decode_parameters(
     /****************************************/
     SKP_Silk_range_coder_get_length( psRC, &nBytesUsed );
     psDec->nBytesLeft = psRC->bufferLength - nBytesUsed;
+    if( psRC->error ) {
+        return;
+    }
     if( psDec->nBytesLeft < 0 ) {
         psRC->error = RANGE_CODER_READ_BEYOND_BUFFER;
+        return;
+    }
+    if( psDec->FrameTermination == SKP_SILK_MORE_FRAMES &&
+        ( psDec->nBytesLeft == 0 || psDec->nFramesDecoded + 1 >= MAX_FRAMES_PER_PACKET ) ) {
+        psRC->error = RANGE_CODER_DECODER_CHECK_FAILED;
+        return;
+    }
+    if( ( psDec->FrameTermination == SKP_SILK_LAST_FRAME ) != ( psDec->nBytesLeft == 0 ) ) {
+        psRC->error = RANGE_CODER_DECODER_CHECK_FAILED;
+        return;
     }
 
     /****************************************/

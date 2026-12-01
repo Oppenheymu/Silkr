@@ -61,7 +61,11 @@ void SKP_Silk_decode_pulses(
 
         /* LSB indication */
         while( sum_pulses[ i ] == ( MAX_PULSES + 1 ) ) {
-            nLshifts[ i ]++;
+            /* The encoder receives signed 8-bit pulses. */
+            if( ++nLshifts[ i ] > 7 ) {
+                psRC->error = RANGE_CODER_DECODER_CHECK_FAILED;
+                return;
+            }
             SKP_Silk_range_decoder( &sum_pulses[ i ], psRC,
                     SKP_Silk_pulses_per_block_CDF[ N_RATE_LEVELS - 1 ], SKP_Silk_pulses_per_block_CDF_offset );
         }
@@ -91,6 +95,10 @@ void SKP_Silk_decode_pulses(
                     abs_q = SKP_LSHIFT( abs_q, 1 );
                     SKP_Silk_range_decoder( &bit, psRC, SKP_Silk_lsb_CDF, 1 );
                     abs_q += bit;
+                }
+                if( abs_q > 128 ) {
+                    psRC->error = RANGE_CODER_DECODER_CHECK_FAILED;
+                    return;
                 }
                 pulses_ptr[ k ] = abs_q;
             }

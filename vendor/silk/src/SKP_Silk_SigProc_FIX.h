@@ -564,8 +564,8 @@ SKP_INLINE SKP_int32 SKP_ROR32( SKP_int32 a32, SKP_int rot )
 /* Add with saturation for positive input values */
 #define SKP_ADD_POS_SAT32(a, b)            ((((a)+(b)) & 0x80000000)           ? SKP_int32_MAX : ((a)+(b)))
 
-#define SKP_LSHIFT32(a, shift)             ((a)<<(shift))                // shift >= 0, shift < 32
-#define SKP_LSHIFT64(a, shift)             ((a)<<(shift))                // shift >= 0, shift < 64
+#define SKP_LSHIFT32(a, shift)             ((SKP_int32)((SKP_uint32)(a) << (shift)))                // shift >= 0, shift < 32
+#define SKP_LSHIFT64(a, shift)             ((SKP_int64)((SKP_uint64)(a) << (shift)))                // shift >= 0, shift < 64
 #define SKP_LSHIFT(a, shift)               SKP_LSHIFT32(a, shift)        // shift >= 0, shift < 32
 
 #define SKP_RSHIFT32(a, shift)             ((a)>>(shift))                // shift >= 0, shift < 32
@@ -576,7 +576,7 @@ SKP_INLINE SKP_int32 SKP_ROR32( SKP_int32 a32, SKP_int rot )
 #define SKP_LSHIFT_SAT32(a, shift)         (SKP_LSHIFT32( SKP_LIMIT_32( (a), SKP_RSHIFT32( SKP_int32_MIN, (shift) ),    \
                                                                           SKP_RSHIFT32( SKP_int32_MAX, (shift) ) ), (shift) ))
 
-#define SKP_LSHIFT_ovflw(a, shift)        ((a)<<(shift))        // shift >= 0, allowed to overflow
+#define SKP_LSHIFT_ovflw(a, shift)        SKP_LSHIFT32(a, shift)        // shift >= 0, allowed to overflow
 #define SKP_LSHIFT_uint(a, shift)         ((a)<<(shift))        // shift >= 0
 #define SKP_RSHIFT_uint(a, shift)         ((a)>>(shift))        // shift >= 0
 

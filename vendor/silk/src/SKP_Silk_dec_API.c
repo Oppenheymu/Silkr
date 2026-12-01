@@ -115,7 +115,9 @@ SKP_int SKP_Silk_SDK_Decode(
             /* Track inband FEC usage */
             if( psDec->vadFlag == VOICE_ACTIVITY ) {
                 if( psDec->FrameTermination == SKP_SILK_LAST_FRAME ) {
-                    psDec->no_FEC_counter++;
+                    if( psDec->no_FEC_counter <= NO_LBRR_THRES ) {
+                        psDec->no_FEC_counter++;
+                    }
                     if( psDec->no_FEC_counter > NO_LBRR_THRES ) {
                         psDec->inband_FEC_offset = 0;
                     }
@@ -136,6 +138,10 @@ SKP_int SKP_Silk_SDK_Decode(
         return( ret );
     }
 
+    if( ret != 0 ) {
+        return ret;
+    }
+
     /* Resample if needed */
     if( psDec->fs_kHz * 1000 != decControl->API_sampleRate ) {
         SKP_int16 samplesOut_tmp[ MAX_API_FS_KHZ * FRAME_LENGTH_MS ];
@@ -147,6 +153,9 @@ SKP_int SKP_Silk_SDK_Decode(
         /* (Re-)initialize resampler state when switching internal sampling frequency */
         if( prev_fs_kHz != psDec->fs_kHz || psDec->prev_API_sampleRate != decControl->API_sampleRate ) {
             ret = SKP_Silk_resampler_init( &psDec->resampler_state, SKP_SMULBB( psDec->fs_kHz, 1000 ), decControl->API_sampleRate );
+            if( ret != 0 ) {
+                return ret;
+            }
         }
 
         /* Resample the output to API_sampleRate */
@@ -229,31 +238,23 @@ void SKP_Silk_SDK_get_TOC(
     SKP_Silk_decoder_control    sDecCtrl;
     SKP_int TempQ[ MAX_FRAME_LENGTH ];
 
-    sDec.nFramesDecoded = 0;
-    sDec.fs_kHz         = 0; /* Force update parameters LPC_order etc */
+    SKP_memset( &sDec, 0, sizeof( sDec ) );
     SKP_Silk_range_dec_init( &sDec.sRC, inData, ( SKP_int32 )nBytesIn );
 
     Silk_TOC->corrupt = 0;
-    while( 1 ) {
+    for( ; sDec.nFramesDecoded < SILK_MAX_FRAMES_PER_PACKET; sDec.nFramesDecoded++ ) {
         SKP_Silk_decode_parameters( &sDec, &sDecCtrl, TempQ, 0 );
-
-        Silk_TOC->vadFlags[     sDec.nFramesDecoded ] = sDec.vadFlag;
-        Silk_TOC->sigtypeFlags[ sDec.nFramesDecoded ] = sDecCtrl.sigtype;
-
         if( sDec.sRC.error ) {
-            /* Corrupt stream */
             Silk_TOC->corrupt = 1;
             break;
-        };
-
-        if( sDec.nBytesLeft > 0 && sDec.FrameTermination == SKP_SILK_MORE_FRAMES ) {
-            sDec.nFramesDecoded++;
-        } else {
+        }
+        Silk_TOC->vadFlags[     sDec.nFramesDecoded ] = sDec.vadFlag;
+        Silk_TOC->sigtypeFlags[ sDec.nFramesDecoded ] = sDecCtrl.sigtype;
+        if( sDec.FrameTermination != SKP_SILK_MORE_FRAMES ) {
             break;
         }
     }
-    if( Silk_TOC->corrupt || sDec.FrameTermination == SKP_SILK_MORE_FRAMES ||
-        sDec.nFramesInPacket > SILK_MAX_FRAMES_PER_PACKET ) {
+    if( Silk_TOC->corrupt || sDec.nFramesDecoded == SILK_MAX_FRAMES_PER_PACKET ) {
         /* Corrupt packet */
         SKP_memset( Silk_TOC, 0, sizeof( SKP_Silk_TOC_struct ) );
         Silk_TOC->corrupt = 1;
