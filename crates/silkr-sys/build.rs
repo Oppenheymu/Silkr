@@ -1,10 +1,15 @@
 use std::{env, fs, io, path::PathBuf};
 
 fn main() -> io::Result<()> {
+    let engine = env::var_os("CARGO_FEATURE_ENGINE").is_some();
+    let oracle = env::var_os("CARGO_FEATURE_ORACLE").is_some();
+    if !engine && !oracle {
+        return Ok(());
+    }
+
     let sdk = PathBuf::from("../../vendor/silk");
     let source = sdk.join("src");
     println!("cargo:rerun-if-changed={}", sdk.display());
-    println!("cargo:rerun-if-changed=src/shim.c");
 
     let mut files = fs::read_dir(&source)?
         .map(|entry| entry.map(|entry| entry.path()))
@@ -21,8 +26,12 @@ fn main() -> io::Result<()> {
         .define("NO_ASM", None)
         // The SDK uses two's-complement wrapping in the fixed-point DSP.
         .flag_if_supported("-fwrapv")
-        .file("src/shim.c")
         .files(files);
+
+    if engine {
+        println!("cargo:rerun-if-changed=src/shim.c");
+        build.file("src/shim.c");
+    }
 
     if env::var("CARGO_CFG_TARGET_ENDIAN").as_deref() == Ok("big") {
         build.define("_SYSTEM_IS_BIG_ENDIAN", None);
