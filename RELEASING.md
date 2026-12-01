@@ -28,9 +28,10 @@ packages**. See [npm organization setup](https://docs.npmjs.com/creating-an-orga
 
 1. Download and extract `npm-tarballs` from a successful workflow run at the
    release commit. Confirm that the full install matrix passed.
-2. After release approval, sign in with `npm login` and use npm 11.15.0 or
-   later to stage the six archives. Run
-   `npm stage publish ./<archive>.tgz --access public` for each archive.
+2. After release approval, sign in with `npm login` and use Node.js 22.14.0
+   or later and npm 11.15.0 or later to stage the six archives. Run
+   `npm stage publish ./<archive>.tgz --registry https://registry.npmjs.org/ --access public`
+   for each archive.
    Staging a new name creates a publicly visible `0.0.0-stage` placeholder.
 3. In the npm account's **Staged Packages** tab, approve the five native
    packages with 2FA. Once they are installable, approve `silkr`. See
@@ -39,9 +40,9 @@ packages**. See [npm organization setup](https://docs.npmjs.com/creating-an-orga
 ## Subsequent releases with Trusted Publishing
 
 On npmjs.com, open **Settings → Trusted Publisher** for each of the six
-packages and choose **GitHub Actions**. Configure the connection within two days
-of its first successful OIDC publish so that it can be validated before it
-expires. Use these values.
+packages and choose **GitHub Actions**. Create the connection when the next
+release is ready. Its first successful OIDC publish must occur within two days
+of creating the connection. Use these values.
 
 | Field | Value |
 | --- | --- |

@@ -50,11 +50,10 @@ try {
   await writeFile(join(fixture, 'package.json'), '{"private":true}\n')
   const config = join(fixture, '.npmrc')
   await writeFile(config, `@silkr:registry=${registry}\n`)
-  const emptyConfig = join(fixture, 'empty.npmrc')
-  await writeFile(emptyConfig, '')
   const { stdout } = await exec(process.execPath, [
     process.env.npm_execpath, 'install', `silkr@${version}`,
-    '--registry', registry, '--userconfig', emptyConfig, '--globalconfig', emptyConfig,
+    '--registry', registry, '--userconfig', join(fixture, 'user.npmrc'),
+    '--globalconfig', join(fixture, 'global.npmrc'),
     '--cache', join(fixture, 'cache'), '--include=optional', '--ignore-scripts', '--no-audit', '--no-fund',
   ], { cwd: fixture })
   console.log(stdout.trim())
