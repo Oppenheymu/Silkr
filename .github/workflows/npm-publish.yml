@@ -1,0 +1,182 @@
+name: npm packages
+
+on:
+  push:
+    paths:
+      - .github/workflows/npm-publish.yml
+      - scripts/*npm*.mjs
+      - tests/codec.test.ts
+      - package*.json
+      - Cargo.*
+      - crates/**
+      - index.*
+      - native.d.cts
+      - LICENSE
+      - NOTICE
+      - README.md
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish these tarballs to npm with Trusted Publishing
+        type: boolean
+        default: false
+      version:
+        description: Package version to publish when publishing is enabled
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - platform: win32-x64-msvc
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+          - platform: linux-x64-gnu
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - platform: linux-x64-musl
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - platform: darwin-x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - platform: darwin-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: matrix.platform != 'linux-x64-musl'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the native addon
+        if: matrix.platform != 'linux-x64-musl'
+        env:
+          RUSTUP_TOOLCHAIN: stable
+          RUST_TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          npm ci
+          npm run build -- --target "$RUST_TARGET"
+      - name: Build the native addon on Alpine
+        if: matrix.platform == 'linux-x64-musl'
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir /work node:24-alpine sh -euc '
+            apk add --no-cache build-base curl
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup.sh
+            sh /tmp/rustup.sh -y --profile minimal --default-toolchain stable
+            export PATH="/root/.cargo/bin:$PATH"
+            npm ci
+            RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unknown-linux-musl
+          '
+      - name: Check the generated declarations
+        run: git diff --exit-code -- native.d.cts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-native-${{ matrix.platform }}
+          path: |
+            silkr.${{ matrix.platform }}.node
+            ${{ matrix.platform == 'linux-x64-gnu' && 'native.cjs' || '' }}
+          if-no-files-found: error
+          overwrite: true
+
+  pack:
+    name: Pack npm tarballs
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-native-*
+          merge-multiple: true
+          path: artifacts/native
+      - name: Pack the main and platform packages
+        run: |
+          npm ci
+          npm run pack:release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-tarballs
+          path: artifacts/npm-release/*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  smoke:
+    name: Install and test ${{ matrix.platform }}
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix: *platforms
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-tarballs
+          path: artifacts/npm-release
+      - uses: actions/setup-node@v7
+        if: matrix.platform != 'linux-x64-musl'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the installed codec
+        if: matrix.platform != 'linux-x64-musl'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: npm run test:package -- artifacts/npm-release "$PLATFORM"
+      - name: Verify the installed codec on Alpine
+        if: matrix.platform == 'linux-x64-musl'
+        run: |
+          docker run --rm --volume "$PWD:/work:ro" --workdir /work node:24-alpine \
+            npm run test:package -- artifacts/npm-release linux-x64-musl
+
+  publish:
+    name: Publish to npm
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'Oppenheymu/Silkr'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    environment: npm
+    concurrency:
+      group: npm-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-tarballs
+          path: artifacts/npm-release
+      - name: Publish platform packages followed by silkr
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/publish-npm.mjs artifacts/npm-release

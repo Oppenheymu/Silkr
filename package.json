@@ -40,6 +40,8 @@
   },
   "scripts": {
     "build": "napi build --release --platform --package silkr-napi --output-dir . --js native.cjs --dts native.d.cts",
+    "pack:release": "napi create-npm-dirs --npm-dir artifacts/npm-platforms && napi artifacts --npm-dir artifacts/npm-platforms --output-dir artifacts/native && node scripts/pack-npm.mjs",
+    "test:package": "node scripts/test-npm-install.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "benchmark": "tsx scripts/benchmark.ts"
