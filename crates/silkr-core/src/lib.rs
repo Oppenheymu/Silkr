@@ -1,0 +1,20 @@
+//! Portable types and file framing for SILK v3.
+
+#![no_std]
+#![forbid(unsafe_code)]
+
+extern crate alloc;
+
+mod error;
+mod framing;
+mod options;
+
+pub use error::Error;
+pub use framing::{
+    Container, FRAME_DURATION_MS, Header, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, Packet,
+    STANDARD_HEADER, TENCENT_HEADER, Writer, get_duration,
+};
+pub use options::{
+    BitRate, Complexity, DecodeOptions, EncodeOptions, InternalSampleRate, PacketLossPercentage,
+    SampleRate,
+};

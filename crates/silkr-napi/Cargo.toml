@@ -1,0 +1,11 @@
+[package]
+name = "silkr-napi"
+description = "Node.js native bindings for Silkr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]

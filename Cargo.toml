@@ -1,0 +1,13 @@
+[workspace]
+members = ["crates/silkr-sys", "crates/silkr-core", "crates/silkr-napi"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Oppenheymu/Silkr.git"
+
+[workspace.dependencies]
+silkr-core = { path = "crates/silkr-core" }
+silkr-sys = { path = "crates/silkr-sys" }
