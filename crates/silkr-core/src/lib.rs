@@ -11,6 +11,8 @@ mod error;
 pub mod fixed;
 mod framing;
 mod options;
+#[doc(hidden)]
+pub mod tables;
 
 pub use error::Error;
 pub use framing::{

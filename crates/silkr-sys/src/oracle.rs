@@ -1,6 +1,7 @@
 //! Reference entry points for differential tests against the vendored SDK.
 
 pub mod fixed;
+pub mod tables;
 
 use core::ffi::{CStr, c_char};
 
