@@ -21,8 +21,8 @@ export function readTarballs(directory) {
     const data = readFileSync(path)
     const integrity = 'sha512-' + createHash('sha512').update(data).digest('base64')
     const manifest = JSON.parse(execFileSync('tar', [
-      '-xOf', path, 'package/package.json',
-    ], { encoding: 'utf8' }))
+      '-xzOf', '-', 'package/package.json',
+    ], { input: data, encoding: 'utf8' }))
     assert.equal(manifest.repository.url, 'https://github.com/Oppenheymu/Silkr.git')
     assert.deepEqual(manifest.publishConfig, { access: 'public', registry })
     assert.ok(!packages.has(manifest.name), `Duplicate tarball for ${manifest.name}`)
