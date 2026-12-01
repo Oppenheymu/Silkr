@@ -38,8 +38,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #if EMBEDDED_ARM<5
 /* Coefficients for 2-band filter bank based on first-order allpass filters */
 // old
-static SKP_int16 A_fb1_20[ 1 ] = {  5394 << 1 };
-static SKP_int16 A_fb1_21[ 1 ] = { 20623 << 1 };        /* wrap-around to negative number is intentional */
+static const SKP_int16 A_fb1_20[ 1 ] = { 10788 };
+static const SKP_int16 A_fb1_21[ 1 ] = { -24290 };      /* 20623 in Q16, represented in Q15 */
 
 /* Split signal into two decimated bands using first-order allpass filters */
 void SKP_Silk_ana_filt_bank_1(
@@ -47,7 +47,6 @@ void SKP_Silk_ana_filt_bank_1(
     SKP_int32            *S,         /* I/O: State vector [2]        */
     SKP_int16            *outL,      /* O:   Low band [N/2]          */
     SKP_int16            *outH,      /* O:   High band [N/2]         */
-    SKP_int32            *scratch,   /* I:   Scratch memory [3*N/2]  */   // todo: remove - no longer used
     const SKP_int32      N           /* I:   Number of input samples */
 )
 {

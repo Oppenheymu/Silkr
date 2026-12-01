@@ -141,7 +141,7 @@ void SKP_Silk_CNG(
         /* Mix with signal */
         for( i = 0; i < length; i++ ) {
             tmp_32 = signal[ i ] + CNG_sig[ i ];
-            signal[ i ] = SKP_SAT16( tmp_32 );
+            signal[ i ] = ( SKP_int16 )SKP_SAT16( tmp_32 );
         }
     } else {
         SKP_memset( psCNG->CNG_synth_state, 0, psDec->LPC_order *  sizeof( SKP_int32 ) );

@@ -162,7 +162,7 @@ SKP_int SKP_Silk_SDK_Decode(
         ret += SKP_Silk_resampler( &psDec->resampler_state, samplesOut, samplesOut_tmp, *nSamplesOut );
 
         /* Update the number of output samples */
-        *nSamplesOut = SKP_DIV32( ( SKP_int32 )*nSamplesOut * decControl->API_sampleRate, psDec->fs_kHz * 1000 );
+        *nSamplesOut = ( SKP_int16 )SKP_DIV32( ( SKP_int32 )*nSamplesOut * decControl->API_sampleRate, psDec->fs_kHz * 1000 );
     } else if( prev_fs_kHz * 1000 > decControl->API_sampleRate ) {
         SKP_memcpy( samplesOut, pSamplesOutInternal, *nSamplesOut * sizeof( SKP_int16 ) );
     }
@@ -213,7 +213,7 @@ void SKP_Silk_SDK_search_for_LBRR(
         };
         if( ( sDec.FrameTermination - 1 ) & lost_offset && sDec.FrameTermination > 0 && sDec.nBytesLeft >= 0 ) {
             /* The wanted FEC is present in the packet */
-            *nLBRRBytes = sDec.nBytesLeft;
+            *nLBRRBytes = ( SKP_int16 )sDec.nBytesLeft;
             SKP_memcpy( LBRRData, &inData[ nBytesIn - sDec.nBytesLeft ], sDec.nBytesLeft * sizeof( SKP_uint8 ) );
             break;
         }

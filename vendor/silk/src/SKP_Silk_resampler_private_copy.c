@@ -45,5 +45,6 @@ void SKP_Silk_resampler_private_copy(
     SKP_int32					    inLen		    /* I:	Number of input samples					*/
 )
 {
+    (void)SS;
     SKP_memcpy( out, in, inLen * sizeof( SKP_int16 ) );
 }

@@ -67,7 +67,6 @@ SKP_INLINE void SKP_Silk_nsq_del_dec_scale_states(
     SKP_int32           sLTP_Q16[],             /* O    LTP state matching scaled input     */
     SKP_int             subfr,                  /* I    Subframe number                     */
     SKP_int             nStatesDelayedDecision, /* I    Number of del dec states            */
-    SKP_int             smpl_buf_idx,           /* I    Index to newest samples in buffers  */
     const SKP_int       LTP_scale_Q14,          /* I    LTP state scaling                   */
     const SKP_int32     Gains_Q16[ NB_SUBFR ],  /* I                                        */
     const SKP_int       pitchL[ NB_SUBFR ]      /* I    Pitch lag                           */
@@ -111,7 +110,7 @@ void SKP_Silk_NSQ_del_dec(
     const SKP_int16                 x[],                                        /* I    Prefiltered input signal            */
     SKP_int8                        q[],                                        /* O    Quantized pulse signal              */
     const SKP_int                   LSFInterpFactor_Q2,                         /* I    LSF interpolation factor in Q2      */
-    const SKP_int16                 PredCoef_Q12[ 2 * MAX_LPC_ORDER ],          /* I    Prediction coefs                    */
+    const SKP_int16                 PredCoef_Q12[ 2 ][ MAX_LPC_ORDER ],          /* I    Prediction coefs                    */
     const SKP_int16                 LTPCoef_Q14[ LTP_ORDER * NB_SUBFR ],        /* I    LT prediction coefs                 */
     const SKP_int16                 AR2_Q13[ NB_SUBFR * MAX_SHAPE_LPC_ORDER ],  /* I                                        */
     const SKP_int                   HarmShapeGain_Q14[ NB_SUBFR ],              /* I                                        */
@@ -183,7 +182,7 @@ void SKP_Silk_NSQ_del_dec(
     NSQ->sLTP_buf_idx     = psEncC->frame_length;
     subfr = 0;
     for( k = 0; k < NB_SUBFR; k++ ) {
-        A_Q12      = &PredCoef_Q12[ ( ( k >> 1 ) | ( 1 - LSF_interpolation_flag ) ) * MAX_LPC_ORDER ];
+        A_Q12      = PredCoef_Q12[ ( ( k >> 1 ) | ( 1 - LSF_interpolation_flag ) ) ];
         B_Q14      = &LTPCoef_Q14[ k * LTP_ORDER           ];
         AR_shp_Q13 = &AR2_Q13[     k * MAX_SHAPE_LPC_ORDER ];
 
@@ -247,7 +246,7 @@ void SKP_Silk_NSQ_del_dec(
         }
 
         SKP_Silk_nsq_del_dec_scale_states( NSQ, psDelDec, x, x_sc_Q10,
-            subfr_length, sLTP, sLTP_Q16, k, psEncC->nStatesDelayedDecision, smpl_buf_idx,
+            subfr_length, sLTP, sLTP_Q16, k, psEncC->nStatesDelayedDecision,
             LTP_scale_Q14, Gains_Q16, psEncCtrlC->pitchL );
 
         SKP_Silk_noise_shape_quantizer_del_dec( NSQ, psDelDec, psEncCtrlC->sigtype, x_sc_Q10, q, pxq, sLTP_Q16,
@@ -640,7 +639,6 @@ SKP_INLINE void SKP_Silk_nsq_del_dec_scale_states(
     SKP_int32           sLTP_Q16[],             /* O    LTP state matching scaled input     */
     SKP_int             subfr,                  /* I    Subframe number                     */
     SKP_int             nStatesDelayedDecision, /* I    Number of del dec states            */
-    SKP_int             smpl_buf_idx,           /* I    Index to newest samples in buffers  */
     const SKP_int       LTP_scale_Q14,          /* I    LTP state scaling                   */
     const SKP_int32     Gains_Q16[ NB_SUBFR ],  /* I                                        */
     const SKP_int       pitchL[ NB_SUBFR ]      /* I    Pitch lag                           */

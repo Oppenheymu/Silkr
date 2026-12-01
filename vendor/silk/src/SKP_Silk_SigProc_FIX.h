@@ -248,7 +248,6 @@ void SKP_Silk_ana_filt_bank_1(
     SKP_int32            *S,            /* I/O: State vector [2]        */
     SKP_int16            *outL,         /* O:   Low band [N/2]          */
     SKP_int16            *outH,         /* O:   High band [N/2]         */
-    SKP_int32            *scratch,      /* I:   Scratch memory [3*N/2]  */
     const SKP_int32      N              /* I:   Number of input samples */
 );
 
@@ -468,28 +467,12 @@ SKP_int64 SKP_Silk_inner_prod16_aligned_64(
    left. Output is 32bit int.
    Note: contemporary compilers recognize the C expressions below and
    compile them into 'ror' instructions if available. No need for inline ASM! */
-#if defined(EMBEDDED_MIPS)
-/* For MIPS (and most likely for ARM! and >=i486) we don't have to handle
-   negative rot's as only 5 bits of rot are encoded into ROR instructions. */
-SKP_INLINE SKP_int32 SKP_ROR32(SKP_int32 a32, SKP_int rot)
-{
-    SKP_uint32 _x = (SKP_uint32) a32;
-    SKP_uint32 _r = (SKP_uint32) rot;
-    return (SKP_int32) ((_x << (32 - _r)) | (_x >> _r));
-}
-#else
-/* PPC must use this generic implementation. */
 SKP_INLINE SKP_int32 SKP_ROR32( SKP_int32 a32, SKP_int rot )
 {
     SKP_uint32 x = (SKP_uint32) a32;
-    SKP_uint32 r = (SKP_uint32) rot;
-    SKP_uint32 m = (SKP_uint32) -rot;
-    if(rot <= 0)
-        return (SKP_int32) ((x << m) | (x >> (32 - m)));
-    else
-        return (SKP_int32) ((x << (32 - r)) | (x >> r));
+    SKP_uint32 r = (SKP_uint32) rot & 31;
+    return (SKP_int32) ((x >> r) | (x << ((32 - r) & 31)));
 }
-#endif
 
 /* Allocate SKP_int16 alligned to 4-byte memory address */
 #if EMBEDDED_ARM

@@ -285,7 +285,7 @@ SKP_int SKP_Silk_pitch_analysis_core(  /* O    Voicing estimate: 0 voiced, 1 unv
     length_d_comp = 0;
     for( i = min_lag_8kHz; i < max_lag_8kHz + 4; i++ ) {
         if( d_comp[ i ] > 0 ) {
-            d_comp[ length_d_comp ] = i - 2;
+            d_comp[ length_d_comp ] = ( SKP_int16 )( i - 2 );
             length_d_comp++;
         }
     }
@@ -340,7 +340,7 @@ SKP_int SKP_Silk_pitch_analysis_core(  /* O    Voicing estimate: 0 voiced, 1 unv
                 lz = SKP_Silk_CLZ32( temp32 );
                 lshift = SKP_LIMIT_32( lz - 1, 0, 15 );
                 energy = SKP_min( energy_target, energy_basis );
-                C[ k ][ d ] = SKP_DIV32( SKP_LSHIFT( temp32, lshift ), SKP_RSHIFT( energy, 15 - lshift ) + 1 ); // Q15
+                C[ k ][ d ] = ( SKP_int16 )SKP_DIV32( SKP_LSHIFT( temp32, lshift ), SKP_RSHIFT( energy, 15 - lshift ) + 1 ); // Q15
             } else {
                 C[ k ][ d ] = 0;
             }
@@ -695,7 +695,7 @@ SKP_int32 SKP_FIX_P_Ana_find_scaling(
         /* Here we don't know if x_max should have been SKP_int16_MAX + 1, so we expect the worst case */
         nbits = 30;
     }
-    nbits += 17 - SKP_Silk_CLZ16( sum_sqr_len );
+    nbits += 17 - SKP_Silk_CLZ16( ( SKP_int16 )sum_sqr_len );
 
     /* Without a guarantee of saturation, we need to keep the 31st bit free */
     if( nbits < 31 ) {

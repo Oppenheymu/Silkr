@@ -103,7 +103,7 @@ SKP_int SKP_Silk_decode_frame(
             /********************************************************/
             /* Update PLC state                                     */
             /********************************************************/
-            SKP_Silk_PLC( psDec, &sDecCtrl, pOut, L, action );
+            SKP_Silk_PLC( psDec, &sDecCtrl, pOut, action );
 
             psDec->lossCnt = 0;
             psDec->prev_sigtype = sDecCtrl.sigtype;
@@ -117,7 +117,7 @@ SKP_int SKP_Silk_decode_frame(
     /*************************************************************/
     if( action == 1 ) {
         /* Handle packet loss by extrapolation */
-        SKP_Silk_PLC( psDec, &sDecCtrl, pOut, L, action );
+        SKP_Silk_PLC( psDec, &sDecCtrl, pOut, action );
     }
 
     /*************************/
@@ -128,7 +128,7 @@ SKP_int SKP_Silk_decode_frame(
     /****************************************************************/
     /* Ensure smooth connection of extrapolated and good frames     */
     /****************************************************************/
-    SKP_Silk_PLC_glue_frames( psDec, &sDecCtrl, pOut, L );
+    SKP_Silk_PLC_glue_frames( psDec, pOut, L );
 
     /************************************************/
     /* Comfort noise generation / estimation        */

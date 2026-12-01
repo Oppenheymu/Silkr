@@ -15,9 +15,11 @@ fn main() -> io::Result<()> {
     let mut build = cc::Build::new();
     build
         .std("c11")
+        .warnings_into_errors(true)
         .include(sdk.join("interface"))
         .include(&source)
         .define("NO_ASM", None)
+        // The SDK uses two's-complement wrapping in the fixed-point DSP.
         .flag_if_supported("-fwrapv")
         .file("src/shim.c")
         .files(files);

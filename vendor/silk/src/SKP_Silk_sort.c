@@ -85,7 +85,7 @@ void SKP_Silk_insertion_sort_decreasing_int16(
 )
 {
     SKP_int i, j;
-    SKP_int value;
+    SKP_int16 value;
 
     /* Safety checks */
     SKP_assert( K >  0 );

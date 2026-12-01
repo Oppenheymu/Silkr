@@ -50,27 +50,22 @@ void SKP_Silk_PLC(
     SKP_Silk_decoder_state      *psDec,             /* I/O Decoder state        */
     SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control      */
     SKP_int16                   signal[],           /* I/O  signal              */
-    SKP_int                     length,             /* I length of residual     */
     SKP_int                     lost                /* I Loss flag              */
 );
 
 void SKP_Silk_PLC_update(
-    SKP_Silk_decoder_state      *psDec,             /* I/O Decoder state        */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control      */
-    SKP_int16                   signal[],
-    SKP_int                     length
+    SKP_Silk_decoder_state      *psDec,
+    SKP_Silk_decoder_control    *psDecCtrl
 );
 
 void SKP_Silk_PLC_conceal(
-    SKP_Silk_decoder_state      *psDec,             /* I/O Decoder state        */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control      */
-    SKP_int16                   signal[],           /* O LPC residual signal    */
-    SKP_int                     length              /* I length of signal       */
+    SKP_Silk_decoder_state      *psDec,
+    SKP_Silk_decoder_control    *psDecCtrl,
+    SKP_int16                   signal[]
 );
 
 void SKP_Silk_PLC_glue_frames(
     SKP_Silk_decoder_state      *psDec,             /* I/O decoder state        */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control      */
     SKP_int16                   signal[],           /* I/O signal               */
     SKP_int                     length              /* I length of signal       */
 );

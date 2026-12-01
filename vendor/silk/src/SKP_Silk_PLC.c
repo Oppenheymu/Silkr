@@ -44,7 +44,6 @@ void SKP_Silk_PLC(
     SKP_Silk_decoder_state      *psDec,             /* I Decoder state          */
     SKP_Silk_decoder_control    *psDecCtrl,         /* I Decoder control        */
     SKP_int16                   signal[],           /* O Concealed signal       */
-    SKP_int                     length,             /* I length of residual     */
     SKP_int                     lost                /* I Loss flag              */
 )
 {
@@ -58,7 +57,7 @@ void SKP_Silk_PLC(
         /****************************/
         /* Generate Signal          */
         /****************************/
-        SKP_Silk_PLC_conceal( psDec, psDecCtrl, signal, length );
+        SKP_Silk_PLC_conceal( psDec, psDecCtrl, signal );
 
         if( psDec->lossCnt < NB_ATT ) {
             psDec->lossCnt++;
@@ -67,7 +66,7 @@ void SKP_Silk_PLC(
         /****************************/
         /* Update state             */
         /****************************/
-        SKP_Silk_PLC_update( psDec, psDecCtrl, signal, length );
+        SKP_Silk_PLC_update( psDec, psDecCtrl );
     }
 }
 
@@ -75,10 +74,8 @@ void SKP_Silk_PLC(
 /* Update state of PLC                            */
 /**************************************************/
 void SKP_Silk_PLC_update(
-    SKP_Silk_decoder_state      *psDec,             /* (I/O) Decoder state          */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* (I/O) Decoder control        */
-    SKP_int16                   signal[],
-    SKP_int                     length
+    SKP_Silk_decoder_state      *psDec,
+    SKP_Silk_decoder_control    *psDecCtrl
 )
 {
     SKP_int32 LTP_Gain_Q14, temp_LTP_Gain_Q14;
@@ -109,7 +106,7 @@ void SKP_Silk_PLC_update(
 
 #if USE_SINGLE_TAP
         SKP_memset( psPLC->LTPCoef_Q14, 0, LTP_ORDER * sizeof( SKP_int16 ) );
-        psPLC->LTPCoef_Q14[ LTP_ORDER / 2 ] = LTP_Gain_Q14;
+        psPLC->LTPCoef_Q14[ LTP_ORDER / 2 ] = ( SKP_int16 )LTP_Gain_Q14;
 #endif
 
         /* Limit LT coefs */
@@ -139,17 +136,16 @@ void SKP_Silk_PLC_update(
 
     /* Save LPC coeficients */
     SKP_memcpy( psPLC->prevLPC_Q12, psDecCtrl->PredCoef_Q12[ 1 ], psDec->LPC_order * sizeof( SKP_int16 ) );
-    psPLC->prevLTP_scale_Q14 = psDecCtrl->LTP_scale_Q14;
+    psPLC->prevLTP_scale_Q14 = ( SKP_int16 )psDecCtrl->LTP_scale_Q14;
 
     /* Save Gains */
     SKP_memcpy( psPLC->prevGain_Q16, psDecCtrl->Gains_Q16, NB_SUBFR * sizeof( SKP_int32 ) );
 }
 
 void SKP_Silk_PLC_conceal(
-    SKP_Silk_decoder_state      *psDec,             /* I/O Decoder state */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control */
-    SKP_int16                   signal[],           /* O concealed signal */
-    SKP_int                     length              /* I length of residual */
+    SKP_Silk_decoder_state      *psDec,
+    SKP_Silk_decoder_control    *psDecCtrl,
+    SKP_int16                   signal[]
 )
 {
     SKP_int   i, j, k;
@@ -364,7 +360,6 @@ void SKP_Silk_PLC_conceal(
 /* Glues concealed frames with new good recieved frames             */
 void SKP_Silk_PLC_glue_frames(
     SKP_Silk_decoder_state      *psDec,             /* I/O decoder state    */
-    SKP_Silk_decoder_control    *psDecCtrl,         /* I/O Decoder control  */
     SKP_int16                   signal[],           /* I/O signal           */
     SKP_int                     length              /* I length of residual */
 )
@@ -407,7 +402,7 @@ void SKP_Silk_PLC_glue_frames(
                 slope_Q12 = SKP_DIV32_16( ( 1 << 12 ) - gain_Q12, length );
 
                 for( i = 0; i < length; i++ ) {
-                    signal[ i ] = SKP_RSHIFT( SKP_MUL( gain_Q12, signal[ i ] ), 12 );
+                    signal[ i ] = ( SKP_int16 )SKP_RSHIFT( SKP_MUL( gain_Q12, signal[ i ] ), 12 );
                     gain_Q12 += slope_Q12;
                     gain_Q12 = SKP_min( gain_Q12, ( 1 << 12 ) );
                 }
