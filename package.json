@@ -7,9 +7,16 @@
     "type": "git",
     "url": "https://github.com/Oppenheymu/Silkr.git"
   },
-  "main": "index.js",
+  "main": "index.cjs",
   "types": "index.d.ts",
-  "files": ["index.js", "index.d.ts", "NOTICE"],
+  "files": [
+    "index.cjs",
+    "native.cjs",
+    "native.d.cts",
+    "index.d.ts",
+    "silkr.*.node",
+    "NOTICE"
+  ],
   "engines": {
     "node": "^20.17.0 || ^22.13.0 || >=23.5.0"
   },
@@ -22,12 +29,25 @@
       "x86_64-unknown-linux-musl",
       "x86_64-apple-darwin",
       "aarch64-apple-darwin"
-    ]
+    ],
+    "dtsHeaderFile": "crates/silkr-napi/bindings-header.d.ts"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.11.1",
     "@types/node": "^24.0.0",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "build": "napi build --release --platform --package silkr-napi --output-dir . --js native.cjs --dts native.d.cts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "benchmark": "tsx scripts/benchmark.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.cjs"
+    }
   }
 }
