@@ -32,6 +32,10 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/shim.c");
         build.file("src/shim.c");
     }
+    if oracle {
+        println!("cargo:rerun-if-changed=src/oracle_fixed.c");
+        build.file("src/oracle_fixed.c");
+    }
 
     if env::var("CARGO_CFG_TARGET_ENDIAN").as_deref() == Ok("big") {
         build.define("_SYSTEM_IS_BIG_ENDIAN", None);

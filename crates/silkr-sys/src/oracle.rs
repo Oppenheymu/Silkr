@@ -1,5 +1,7 @@
 //! Reference entry points for differential tests against the vendored SDK.
 
+pub mod fixed;
+
 use core::ffi::{CStr, c_char};
 
 unsafe extern "C" {

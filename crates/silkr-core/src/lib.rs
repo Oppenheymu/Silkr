@@ -6,6 +6,9 @@
 extern crate alloc;
 
 mod error;
+// Internal codec components exposed for differential integration tests.
+#[doc(hidden)]
+pub mod fixed;
 mod framing;
 mod options;
 
