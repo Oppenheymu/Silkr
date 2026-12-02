@@ -1,7 +1,6 @@
 # Fixed-point porting pitfalls
 
-Keep this list within 60 lines. Check the original C macro or function before
-choosing a Rust operation.
+Keep this list within 60 lines and verify operations against the C source.
 
 - Use `fixed` for word wrapping and signed multiply-accumulate operations. Casts
   to narrower integer types discard upper bits. Use explicit saturation only
@@ -35,8 +34,9 @@ choosing a Rust operation.
   the inner kernel did not produce. Preserve caller buffer contents in
   unwritten slots and reject a batch that would read unwritten scratch data.
 - The range decoder zero-pads four-byte lookahead. Check consumed length and
-  final padding at the same boundaries as the SDK. A main payload with LBRR
-  leaves trailing bytes for a separate arithmetic stream.
+  final padding at the SDK boundaries. An LBRR terminator requires a suffix.
+  The SDK encoder can omit the suffix when its output buffer is too small.
+  SILK has no checksum, so a byte flip can still produce a valid packet.
 - A pulse block can signal up to seven LSB escape layers. Widen before taking
   the magnitude of signed 8-bit pulses, since `-128` has magnitude `128`.
   Decode shell splits in depth-first order and select the first rate level
@@ -53,8 +53,8 @@ choosing a Rust operation.
   accumulated index forward across conditional frames.
 - The decoder advances its LTP write position only for voiced subframes. At
   rewhitening points, validate the lag against both the LTP span and LPC order.
-- Rate changes clear the first maximum-frame span of PCM history and the LPC
-  delay prefix. PLC and CNG reset their rate-dependent state on first use.
+- Rate changes clear the maximum-frame PCM prefix and LPC delay prefix and
+  restart output resampling. PLC and CNG reset rate-dependent state on use.
 - PLC can start with a lag smaller than half the tap count after reset. Rust
   skips the unused taps past the LTP allocation. The oracle rejects that
   out-of-bounds SDK case, and a Rust-only test covers initial loss at 24 kHz.
