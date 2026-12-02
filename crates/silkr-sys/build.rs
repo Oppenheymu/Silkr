@@ -28,11 +28,13 @@ fn main() -> io::Result<()> {
         .flag_if_supported("-fwrapv")
         .files(files);
 
-    if engine {
-        println!("cargo:rerun-if-changed=src/shim.c");
-        build.file("src/shim.c");
-    }
+    // The decoder API oracle uses the engine's encoder and state constructors.
+    println!("cargo:rerun-if-changed=src/shim.c");
+    build.file("src/shim.c");
     if oracle {
+        println!("cargo:rerun-if-changed=src/oracle_dec_api.c");
+        println!("cargo:rerun-if-changed=src/oracle_decode_frame.c");
+        println!("cargo:rerun-if-changed=src/oracle_decode_frame.h");
         println!("cargo:rerun-if-changed=src/oracle_decoder_core.c");
         println!("cargo:rerun-if-changed=src/oracle_dsp.c");
         println!("cargo:rerun-if-changed=src/oracle_entropy.c");
@@ -41,6 +43,8 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         build.files([
+            "src/oracle_dec_api.c",
+            "src/oracle_decode_frame.c",
             "src/oracle_decoder_core.c",
             "src/oracle_dsp.c",
             "src/oracle_entropy.c",

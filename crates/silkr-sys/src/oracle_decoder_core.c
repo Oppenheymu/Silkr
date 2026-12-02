@@ -1,6 +1,7 @@
 /* Differential bridge for the Skype SILK SDK 1.0.9 decoder. */
 #include "SKP_Silk_main.h"
 #include "SKP_Silk_PLC.h"
+#include "oracle_decode_frame.h"
 
 /* Pointer-free snapshot. Buffer sizes and native state types come from the SDK. */
 typedef struct {
@@ -90,7 +91,8 @@ SKP_int silkr_decoder_core_parameters(DecoderSnapshot *snapshot, SKP_Silk_decode
     return 1;
 }
 
-static SKP_int valid_decode(const SKP_Silk_decoder_state *decoder, const SKP_Silk_decoder_control *control) {
+SKP_int silkr_oracle_valid_decode(const SKP_Silk_decoder_state *decoder,
+                                 const SKP_Silk_decoder_control *control) {
     const SKP_int max_lag = decoder->frame_length - LTP_ORDER / 2;
     if (decoder->prev_inv_gain_Q16 <= 0 || (unsigned)control->QuantOffsetType > 1 ||
         (unsigned)control->sigtype > SIG_TYPE_UNVOICED) {
@@ -110,6 +112,16 @@ static SKP_int valid_decode(const SKP_Silk_decoder_state *decoder, const SKP_Sil
     return 1;
 }
 
+SKP_int silkr_oracle_valid_conceal(const SKP_Silk_decoder_state *decoder) {
+    const SKP_int length = decoder->frame_length;
+    const SKP_int pitch_q8 = decoder->sPLC.fs_kHz == decoder->fs_kHz
+        ? decoder->sPLC.pitchL_Q8 : length / 2;
+    const SKP_int lag = SKP_RSHIFT_ROUND(pitch_q8, 8);
+    /* At the largest frame size a reset lag can read past sLTP_Q16. */
+    return lag >= 0 && lag + LTP_ORDER / 2 <= length &&
+        (length != MAX_FRAME_LENGTH || lag >= LTP_ORDER / 2);
+}
+
 enum { DECODE, PLC_UPDATE, PLC_CONCEAL, PLC_GLUE, CNG };
 
 SKP_int silkr_decoder_core_run(DecoderSnapshot *snapshot, SKP_Silk_decoder_control *control,
@@ -120,29 +132,23 @@ SKP_int silkr_decoder_core_run(DecoderSnapshot *snapshot, SKP_Silk_decoder_contr
     }
     switch (operation) {
     case DECODE:
-        if (!valid_decode(&decoder, control)) {
+        if (!silkr_oracle_valid_decode(&decoder, control)) {
             return 0;
         }
         SKP_Silk_decode_core(&decoder, control, pcm, pulses);
         break;
     case PLC_UPDATE:
-        if (control->sigtype == SIG_TYPE_VOICED && !valid_decode(&decoder, control)) {
+        if (control->sigtype == SIG_TYPE_VOICED && !silkr_oracle_valid_decode(&decoder, control)) {
             return 0;
         }
         SKP_Silk_PLC(&decoder, control, pcm, 0);
         break;
-    case PLC_CONCEAL: {
-        const SKP_int pitch_q8 = decoder.sPLC.fs_kHz == decoder.fs_kHz
-            ? decoder.sPLC.pitchL_Q8 : decoder.frame_length / 2;
-        const SKP_int lag = SKP_RSHIFT_ROUND(pitch_q8, 8);
-        /* At the largest frame size a reset lag can read past sLTP_Q16. */
-        if (lag < 0 || lag + LTP_ORDER / 2 > length ||
-            (length == MAX_FRAME_LENGTH && lag < LTP_ORDER / 2)) {
+    case PLC_CONCEAL:
+        if (!silkr_oracle_valid_conceal(&decoder)) {
             return 0;
         }
         SKP_Silk_PLC(&decoder, control, pcm, 1);
         break;
-    }
     case PLC_GLUE:
         if (decoder.sPLC.conc_energy < 0 || (unsigned)decoder.sPLC.conc_energy_shift >= 32) {
             return 0;

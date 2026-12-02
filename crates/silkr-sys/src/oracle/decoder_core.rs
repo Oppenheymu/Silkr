@@ -2,13 +2,13 @@
 
 use core::mem::MaybeUninit;
 
-const FRAME: usize = 480;
+use super::{MAX_INTERNAL_SAMPLES as FRAME, MAX_PACKET_BYTES as MAX_PACKET};
+
 const SUBFRAMES: usize = 4;
 const LPC_ORDER: usize = 16;
 const LTP_ORDER: usize = 5;
 const HP_ORDER: usize = 2;
 const LBRR_DELAY: usize = 2;
-const MAX_PACKET: usize = 1024;
 
 // These layouts mirror the SDK structs and DecoderSnapshot in the C bridge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -26,6 +26,7 @@ unsafe extern "C" {
     pub(super) fn silkr_decoder_create(result: *mut *mut c_void) -> c_int;
 
     /// Writes at most 960 PCM samples and indicates if the packet contains another frame.
+    #[cfg(feature = "engine")]
     pub(super) fn silkr_decoder_frame(
         state: *mut c_void,
         rate: c_int,
@@ -37,6 +38,7 @@ unsafe extern "C" {
     ) -> c_int;
 
     /// Inspects an encoded packet and returns zero if it is corrupt.
+    #[cfg(feature = "engine")]
     pub(super) fn silkr_packet_frames(packet: *const u8, length: c_int) -> c_int;
 
     /// Releases a state returned by one of the SDK constructors.

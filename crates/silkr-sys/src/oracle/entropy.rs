@@ -4,8 +4,8 @@ mod parameters;
 
 pub use parameters::{DecodeFrame, EncodeFrame, decode_parameters, encode_parameters, encode_pcm};
 
-const MAX_BYTES: usize = 1024;
-const MAX_FRAME: usize = 480;
+use super::{MAX_INTERNAL_SAMPLES as MAX_FRAME, MAX_PACKET_BYTES as MAX_BYTES};
+
 const SHELL_LEN: usize = 16;
 
 unsafe extern "C" {

@@ -2,7 +2,7 @@
 
 #[cfg(feature = "engine")]
 mod engine;
-#[cfg(feature = "engine")]
+#[cfg(any(feature = "engine", feature = "oracle"))]
 mod ffi;
 #[cfg(feature = "engine")]
 mod state;

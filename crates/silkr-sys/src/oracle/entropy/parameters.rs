@@ -1,9 +1,9 @@
 use super::{MAX_BYTES, MAX_FRAME, payload};
+use crate::oracle::MAX_FRAMES_PER_PACKET as MAX_FRAMES;
 
 const SUBFRAMES: usize = 4;
 const LTP_ORDER: usize = 5;
 const NLSF_STAGES: usize = 10;
-const MAX_FRAMES: usize = 5;
 
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(C)]
