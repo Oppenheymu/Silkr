@@ -25,6 +25,10 @@ them. Separate modules by algorithm or responsibility, aiming for fewer than
 `pub(crate)` when callers in other modules need access. Reserve crate-root
 exports for the public codec and container API.
 
+The crate-private `resampler` selects enum variants for the SDK's rate routes
+and owns the filter delays. The caller supplies PCM buffers and can query the
+required output span before processing a chunk.
+
 ## Differential tests
 
 Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
@@ -32,9 +36,8 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. The DSP integration target compiles
-the private Rust sources by path, allowing the production module to stay
-crate-private. Feed both implementations identical fixed-seed inputs and
-boundary cases, then compare outputs, returned metadata, and any carried
-state. Core-only WebAssembly checks exercise the production dependency graph
-without compiling the native reference.
+Keep parity tests under `silkr-core/tests`. The DSP and resampler integration
+targets compile the private Rust sources by path. Feed both implementations
+identical fixed-seed inputs and boundary cases, then compare outputs,
+returned metadata, and any carried state. Core-only WebAssembly checks
+exercise the production dependency graph without compiling the native reference.

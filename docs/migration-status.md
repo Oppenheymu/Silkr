@@ -16,15 +16,17 @@ production encoder and decoder. Keep this checklist current within 90 lines.
   `inner_prod_aligned`, `array_maxabs`, `scale_copy_vector16`, `scale_vector`,
   `sort`, `biquad`, `biquad_alt`, `MA`, and `ana_filt_bank_1`.
   The integration suite compares all entry points, including filter state.
+- Session 02 `resampler` ports the SDK's 14 resampler sources and state.
+  The C oracle checks continuous 20 ms PCM at all 49 common rate pairs,
+  extended rates, short chunks, filter reset, and standalone decimator state.
 - `SKP_Silk_div_oabi.c` is N/A. It only defines the legacy ARM OABI signed
   division wrapper `SKP_DIV32_arm`, with no callers in this SDK tree. Rust uses
   `fixed::div32` for signed division by a nonzero divisor.
 
-## DSP consumers
+## Staged module consumers
 
-The DSP module remains crate-private while production callers are staged.
-These are the first planned consumers and places to check the dead-code
-expectation when wiring them in.
+These modules remain crate-private while production callers are staged.
+Check the dead-code expectations when wiring in their first consumers.
 
 | Port | Planned consumers |
 | --- | --- |
@@ -32,6 +34,8 @@ expectation when wiring them in.
 | `vector` | 04 correlation, 05 LPC, 08 pitch normalization, 09 predictor scaling |
 | `sort` | 06 NLSF stabilization, 07 NLSF codebook search, 08 pitch candidate selection |
 | `filter` | 08 pitch prediction error, 09 LPC residual, 10 VAD and cutoff filters, 15 decoder output |
+| `resampler::down` standalone decimators | 08 pitch analysis |
+| `resampler::Resampler` | 17 encoder codec control, 18 encoder and decoder APIs |
 
 ## Remaining sessions
 
@@ -40,8 +44,7 @@ Rows list the files owned by each session and flag header-only or integration wo
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 02 | `codec/define`, `codec/state`, and shared fixed-point inlines | Header work in `SKP_Silk_define.h`, `SKP_Silk_structs.h`, `SKP_Silk_structs_FIX.h`, and `SKP_Silk_Inlines.h` |
-| 03 | `resampler` dispatch, state, kernels, and coefficient ROM | `resampler`, `resampler_rom`, `resampler_up2`, `resampler_down2`, `resampler_down2_3`, `resampler_down3`, `resampler_private_AR2`, `resampler_private_ARMA4`, `resampler_private_copy`, `resampler_private_down4`, `resampler_private_down_FIR`, `resampler_private_IIR_FIR`, `resampler_private_up2_HQ`, `resampler_private_up4` |
+| 03 | `codec/define`, `codec/state`, and shared fixed-point inlines | Header work in `SKP_Silk_define.h`, `SKP_Silk_structs.h`, `SKP_Silk_structs_FIX.h`, and `SKP_Silk_Inlines.h` |
 | 04 | `dsp/correlation`, `dsp/linear_solver` | `autocorr`, `warped_autocorrelation_FIX`, `corrMatrix_FIX`, `regularize_correlations_FIX`, `solve_LS_FIX` |
 | 05 | `lpc` analysis, synthesis, and stability | `burg_modified`, `schur`, `schur64`, `k2a`, `k2a_Q16`, `LPC_inv_pred_gain`, `LPC_synthesis_filter`, `LPC_synthesis_order16`, `bwexpander`, `bwexpander_32` |
 | 06 | `nlsf` conversion, stabilization, and interpolation | `A2NLSF`, `NLSF2A`, `NLSF2A_stable`, `NLSF_stabilize`, `LSF_cos_table`, `interpolate` |

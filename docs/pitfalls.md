@@ -24,3 +24,13 @@ choosing a Rust operation.
 - Some C callers reuse the input buffer for a biquad output or the low band of
   the analysis filter bank. When porting those callers, use disjoint buffers
   or add an explicit in-place entry point with state and output parity tests.
+- The resampler carries filter delays across calls and restarts its Q16 phase
+  for each batch. At standard SILK rates, use full 10 or 20 ms chunks for
+  the nominal sample count. A trailing sample in a down2 stage is discarded.
+- The fractional IIR/FIR interpolator uses six 16-bit history samples. The
+  SDK copies additional bytes through its word array. Rust stores the six
+  samples that the FIR reads.
+- Above 48 kHz, the SDK advances the output pointer by a rounded Q16 stride.
+  A short chunk can leave an unwritten slot or request post-upsample input
+  the inner kernel did not produce. Preserve caller buffer contents in
+  unwritten slots and reject a batch that would read unwritten scratch data.
