@@ -7,6 +7,7 @@ pub mod dsp;
 pub mod entropy;
 pub mod fixed;
 pub mod lpc_dec;
+pub mod lpc_enc;
 pub mod resampler;
 pub mod tables;
 

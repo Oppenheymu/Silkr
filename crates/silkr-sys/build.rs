@@ -15,6 +15,13 @@ fn main() -> io::Result<()> {
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<io::Result<Vec<_>>>()?;
     files.retain(|path| path.extension().is_some_and(|extension| extension == "c"));
+    if oracle {
+        // The LPC oracle includes this source to check the private LDL pivots.
+        files.retain(|path| {
+            path.file_name()
+                .is_none_or(|name| name != "SKP_Silk_solve_LS_FIX.c")
+        });
+    }
     files.sort();
 
     let mut build = cc::Build::new();
@@ -40,6 +47,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_entropy.c");
         println!("cargo:rerun-if-changed=src/oracle_fixed.c");
         println!("cargo:rerun-if-changed=src/oracle_lpc_dec.c");
+        println!("cargo:rerun-if-changed=src/oracle_lpc_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         build.files([
@@ -50,6 +58,7 @@ fn main() -> io::Result<()> {
             "src/oracle_entropy.c",
             "src/oracle_fixed.c",
             "src/oracle_lpc_dec.c",
+            "src/oracle_lpc_enc.c",
             "src/oracle_resampler.c",
             "src/oracle_tables.c",
         ]);
