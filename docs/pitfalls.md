@@ -51,3 +51,10 @@ choosing a Rust operation.
 - Decode subframe gains with the packet's absolute or delta index mode. The
   SDK caps the logarithm used for gain reconstruction and carries the full
   accumulated index forward across conditional frames.
+- The decoder advances its LTP write position only for voiced subframes. At
+  rewhitening points, validate the lag against both the LTP span and LPC order.
+- Rate changes clear the first maximum-frame span of PCM history and the LPC
+  delay prefix. PLC and CNG reset their rate-dependent state on first use.
+- PLC can start with a lag smaller than half the tap count after reset. Rust
+  skips the unused taps past the LTP allocation. The oracle rejects that
+  out-of-bounds SDK case, and a Rust-only test covers initial loss at 24 kHz.

@@ -42,6 +42,10 @@ updates the caller's previous index, and synthesis updates a caller-owned Q14
 delay line. `pitch` reconstructs lag contours at the four internal rates.
 The cosine and contour ROM lives in `tables`.
 
+`decoder` owns predictor, PLC, and CNG history. The packet reader owns the
+borrowed range coder and type-offset context. Rate changes select frame sizes,
+codebooks, and high-pass coefficients and clear the SDK's active histories.
+
 ## Differential tests
 
 Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
@@ -49,8 +53,8 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. The DSP, resampler, entropy, and LPC
-integration targets compile the private Rust sources by path. Feed both
+Keep parity tests under `silkr-core/tests`. The integration targets compile
+the private DSP, resampler, entropy, LPC, and decoder sources by path. Feed both
 implementations identical fixed-seed inputs and boundary cases, then compare
 outputs, returned metadata, and any carried state. Core-only WebAssembly checks
 exercise the production dependency graph without compiling the native reference.
