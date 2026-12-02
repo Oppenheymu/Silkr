@@ -5,7 +5,7 @@
 
 use crate::fixed::{add32, mul32, rshift_round32, smulww, sub32};
 
-pub(super) const UNITY_Q16: i32 = 1 << 16;
+pub(crate) const UNITY_Q16: i32 = 1 << 16;
 
 pub(crate) fn expand_q12(coefficients: &mut [i16], chirp_q16: i32) {
     let difference_q16 = sub32(chirp_q16, UNITY_Q16);

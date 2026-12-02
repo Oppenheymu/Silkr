@@ -24,17 +24,18 @@ mod lpc {
 }
 #[path = "../src/tables/lsf_cos.rs"]
 mod lsf_cos;
-#[path = "../src/pitch/mod.rs"]
+#[path = "../src/pitch/decode.rs"]
 mod pitch;
-#[path = "../src/tables/pitch_contour.rs"]
-mod pitch_contour;
+#[expect(dead_code, reason = "these tests use only the decoded pitch contours")]
+#[path = "../src/tables/pitch_est.rs"]
+mod pitch_est;
 #[path = "lpc_dec/prediction.rs"]
 mod prediction;
 #[path = "lpc_dec/synthesis.rs"]
 mod synthesis;
 
 mod tables {
-    pub(crate) use crate::{lsf_cos, pitch_contour};
+    pub(crate) use crate::{lsf_cos, pitch_est};
     pub(crate) use silkr_core::tables::{gain, nlsf};
 }
 

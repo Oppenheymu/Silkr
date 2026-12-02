@@ -5,7 +5,7 @@ pub(crate) mod lsf_cos;
 pub mod ltp;
 pub mod misc;
 pub mod nlsf;
-pub(crate) mod pitch_contour;
+pub(crate) mod pitch_est;
 pub mod pitch_lag;
 pub mod pulses;
 pub mod sign;
