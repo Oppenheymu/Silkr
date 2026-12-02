@@ -33,11 +33,11 @@ arithmetic state and returns quantized indices and excitation to the codec.
 It maps LTP vectors and scaling from the existing tables. Decoder synthesis
 owns reconstruction and state carried between packets.
 
-`lpc` reconstructs and stabilizes NLSFs, converts them to LPC coefficients,
-checks inverse prediction gain, and filters excitation. Its gain quantizer
-updates the caller's previous index, and synthesis updates a caller-owned Q14
-delay line. `pitch` reconstructs lag contours at the four internal rates.
-The cosine and contour ROM lives in `tables`.
+`lpc` owns Burg and Schur analysis, reflection conversion, both directions of
+LPC and NLSF conversion, and synthesis with caller-owned Q14 history.
+`dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
+`pitch` reconstructs lag contours at the four internal rates. The cosine and
+contour ROM lives in `tables`.
 
 `Decoder` processes one borrowed packet at a time with packet-local entropy
 state and persistent synthesis, PLC, CNG, high-pass, and resampler history.
