@@ -1,0 +1,40 @@
+# Codec architecture
+
+Keep this guide within 60 lines and record the active migration sequence in
+[migration-status.md](migration-status.md).
+
+## Crate boundaries
+
+- `silkr-core` owns framing, public configuration and errors, and the Rust
+  codec modules. It uses `no_std` with `alloc`, forbids unsafe code, and has
+  no OS, filesystem, Node.js, or native runtime dependency.
+- `silkr-sys` builds the vendored Skype SILK SDK 1.0.9 fixed-point C sources.
+  The `engine` feature supplies the production codec. The `oracle` feature
+  exposes C reference calls for differential tests. C FFI and the associated
+  safety invariants belong here.
+- `silkr-napi` binds the Rust configuration and framing types and calls the
+  engine. It provides synchronous and asynchronous Node entry points with
+  per-call codec state.
+
+## Rust modules
+
+Place arithmetic in `fixed`, ROM data in `tables`, and shared signal processing
+in `dsp`. Keep stateful stages and their state in the codec modules that own
+them. Separate modules by algorithm or responsibility, aiming for fewer than
+300 lines per Rust source file. Keep helpers module-private and use
+`pub(crate)` when callers in other modules need access. Reserve crate-root
+exports for the public codec and container API.
+
+## Differential tests
+
+Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
+`build.rs`. The Rust wrappers validate lengths and buffer shapes before FFI
+and document each unsafe block. Use the original C routine to compute the
+expected result, with bridge guards for inputs outside its defined domain.
+
+Keep parity tests under `silkr-core/tests`. The DSP integration target compiles
+the private Rust sources by path, allowing the production module to stay
+crate-private. Feed both implementations identical fixed-seed inputs and
+boundary cases, then compare outputs, returned metadata, and any carried
+state. Core-only WebAssembly checks exercise the production dependency graph
+without compiling the native reference.

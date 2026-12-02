@@ -1,0 +1,26 @@
+# Fixed-point porting pitfalls
+
+Keep this list within 60 lines. Check the original C macro or function before
+choosing a Rust operation.
+
+- Use `fixed` for word wrapping and signed multiply-accumulate operations. Casts
+  to narrower integer types discard upper bits. Use explicit saturation only
+  where the SDK saturates.
+- Distinguish logical and arithmetic right shifts. SDK rounded shifts break
+  ties toward positive infinity. The Rust plain shifts mask their counts
+  and the rounded helpers define zero, full-width, and larger counts.
+- `SMULWB` treats the low halfword of its second operand as signed. Full-word
+  products use an `i64` intermediate before the prescribed shift and narrowing.
+- `abs32` wraps at `i32::MIN`. `div32` takes a nonzero divisor, truncates toward
+  zero, and wraps the minimum-word quotient by minus one.
+- SDK energy accumulation peels a halfword at addresses congruent to 2 modulo
+  4. Match the pairing and preserve the logical shifts and headroom step. The
+  Oracle bridge returns zero energy and shift for empty input because the
+  vendor's alignment prologue can read before checking the length.
+- The sigmoid saturates before taking the magnitude of `i32::MIN`. The C
+  bridge supplies the negative clipping threshold for that boundary.
+- The analysis filter bank processes complete pairs. Streaming callers carry a
+  trailing sample forward themselves when a chunk ends between pair members.
+- Some C callers reuse the input buffer for a biquad output or the low band of
+  the analysis filter bank. When porting those callers, use disjoint buffers
+  or add an explicit in-place entry point with state and output parity tests.
