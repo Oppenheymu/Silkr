@@ -14,8 +14,14 @@ mod define;
 )]
 #[path = "../src/dsp/mod.rs"]
 mod dsp;
-#[path = "../src/lpc/mod.rs"]
-mod lpc;
+#[path = "../src/lpc"]
+mod lpc {
+    pub(crate) mod bandwidth;
+    pub(crate) mod gain;
+    pub(crate) mod nlsf;
+    pub(crate) mod pred_gain;
+    pub(crate) mod synthesis;
+}
 #[path = "../src/tables/lsf_cos.rs"]
 mod lsf_cos;
 #[path = "../src/pitch/mod.rs"]

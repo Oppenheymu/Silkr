@@ -2,8 +2,13 @@ use silkr_core::fixed;
 use silkr_sys::oracle::dsp as sdk;
 
 // Compile the same private DSP sources for the integration tests.
-#[path = "../src/dsp/mod.rs"]
-mod dsp;
+#[path = "../src/dsp"]
+mod dsp {
+    pub(crate) mod filter;
+    pub(crate) mod math;
+    pub(crate) mod sort;
+    pub(crate) mod vector;
+}
 
 #[path = "dsp/filters.rs"]
 mod filters;

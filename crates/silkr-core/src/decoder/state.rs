@@ -10,6 +10,8 @@ use crate::tables::{
     nlsf::{CB0_10, CB0_16, CB1_10, CB1_16, Codebook},
 };
 
+const RESET_PITCH_LAG: i32 = 100;
+
 pub(crate) enum NlsfCodebooks {
     Narrow([&'static Codebook<MIN_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
     Wide([&'static Codebook<MAX_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
@@ -87,7 +89,7 @@ impl Default for DecoderState {
             excitation_q10: [0; MAX_FRAME_LENGTH],
             residual_q10: [0; MAX_FRAME_LENGTH],
             output_history: [0; DEC_LTP_HISTORY_LENGTH],
-            previous_lag: 100,
+            previous_lag: RESET_PITCH_LAG,
             last_gain_index: 1,
             hp_state: [0; DEC_HP_ORDER],
             rate: InternalSampleRate::Hz24000,
@@ -121,7 +123,7 @@ impl DecoderState {
             self.lpc_q14[..MAX_LPC_ORDER].fill(0);
             self.output_history[..MAX_FRAME_LENGTH].fill(0);
             self.previous_nlsf_q15.fill(0);
-            self.previous_lag = 100;
+            self.previous_lag = RESET_PITCH_LAG;
             self.last_gain_index = 1;
             self.previous_signal_type = SignalType::Voiced;
             self.first_frame_after_reset = true;
