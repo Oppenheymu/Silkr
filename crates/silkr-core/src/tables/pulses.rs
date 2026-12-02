@@ -3,9 +3,11 @@
 // Derived from SKP_Silk_tables_pulses_per_block.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-pub static MAX_PULSES_TABLE: [i32; 4] = [6, 8, 12, 18];
+use crate::codec::define::{MAX_PULSES, N_RATE_LEVELS};
 
-pub static PULSES_PER_BLOCK_CDF: [[u16; 21]; 10] = [
+pub static MAX_PULSES_TABLE: [i32; 4] = [6, 8, 12, MAX_PULSES as i32];
+
+pub static PULSES_PER_BLOCK_CDF: [[u16; MAX_PULSES + 3]; N_RATE_LEVELS] = [
     [
         0, 47113, 61501, 64590, 65125, 65277, 65352, 65407, 65450, 65474, 65488, 65501, 65508,
         65514, 65516, 65520, 65521, 65523, 65524, 65526, 65535,
@@ -50,7 +52,7 @@ pub static PULSES_PER_BLOCK_CDF: [[u16; 21]; 10] = [
 
 pub const PULSES_PER_BLOCK_CDF_OFFSET: i32 = 6;
 
-pub static PULSES_PER_BLOCK_BITS_Q6: [[i16; 20]; 9] = [
+pub static PULSES_PER_BLOCK_BITS_Q6: [[i16; MAX_PULSES + 2]; N_RATE_LEVELS - 1] = [
     [
         30, 140, 282, 444, 560, 625, 654, 677, 731, 780, 787, 844, 859, 960, 896, 1024, 960, 1024,
         960, 821,
@@ -89,7 +91,7 @@ pub static PULSES_PER_BLOCK_BITS_Q6: [[i16; 20]; 9] = [
     ],
 ];
 
-pub static RATE_LEVELS_CDF: [[u16; 10]; 2] = [
+pub static RATE_LEVELS_CDF: [[u16; N_RATE_LEVELS]; 2] = [
     [
         0, 2005, 12717, 20281, 31328, 36234, 45816, 57753, 63104, 65535,
     ],
@@ -100,7 +102,7 @@ pub static RATE_LEVELS_CDF: [[u16; 10]; 2] = [
 
 pub const RATE_LEVELS_CDF_OFFSET: i32 = 4;
 
-pub static RATE_LEVELS_BITS_Q6: [[i16; 9]; 2] = [
+pub static RATE_LEVELS_BITS_Q6: [[i16; N_RATE_LEVELS - 1]; 2] = [
     [322, 167, 199, 164, 239, 178, 157, 231, 304],
     [188, 137, 153, 171, 204, 285, 297, 237, 358],
 ];
@@ -145,6 +147,6 @@ pub static SHELL_CODE_TABLE_3: [u16; 207] = [
     65535, 65535, 65535, 65535, 65535, 65535, 65535,
 ];
 
-pub static SHELL_CODE_TABLE_OFFSETS: [u16; 19] = [
+pub static SHELL_CODE_TABLE_OFFSETS: [u16; MAX_PULSES + 1] = [
     0, 0, 3, 7, 12, 18, 25, 33, 42, 52, 63, 75, 88, 102, 117, 133, 150, 168, 187,
 ];

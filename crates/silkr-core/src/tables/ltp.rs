@@ -3,6 +3,8 @@
 // Derived from SKP_Silk_tables_LTP.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
+use crate::codec::define::LTP_ORDER;
+
 pub static LTP_PER_INDEX_CDF: [u16; 4] = [0, 20992, 40788, 65535];
 
 pub const LTP_PER_INDEX_CDF_OFFSET: i32 = 1;
@@ -40,7 +42,7 @@ static LTP_GAIN_BITS_Q6_2: [i16; 40] = [
     454, 455,
 ];
 
-static LTP_GAIN_VQ_0_Q14: [[i16; 5]; 10] = [
+static LTP_GAIN_VQ_0_Q14: [[i16; LTP_ORDER]; 10] = [
     [594, 984, 2840, 1021, 669],
     [10, 35, 304, -1, 23],
     [-694, 1923, 4603, 2975, 2335],
@@ -53,7 +55,7 @@ static LTP_GAIN_VQ_0_Q14: [[i16; 5]; 10] = [
     [1435, -644, 3993, -612, -2063],
 ];
 
-static LTP_GAIN_VQ_1_Q14: [[i16; 5]; 20] = [
+static LTP_GAIN_VQ_1_Q14: [[i16; LTP_ORDER]; 20] = [
     [1655, 2918, 5001, 3010, 1775],
     [113, 198, 856, 176, 178],
     [-843, 2479, 7858, 5371, 574],
@@ -76,7 +78,7 @@ static LTP_GAIN_VQ_1_Q14: [[i16; 5]; 20] = [
     [5237, -1144, 6510, 455, 512],
 ];
 
-static LTP_GAIN_VQ_2_Q14: [[i16; 5]; 40] = [
+static LTP_GAIN_VQ_2_Q14: [[i16; LTP_ORDER]; 40] = [
     [-278, 415, 9345, 7106, -431],
     [-1006, 3863, 9524, 4724, -871],
     [-954, 4624, 11722, 973, -300],
@@ -127,5 +129,5 @@ pub static GAIN_RATES_Q6: [&[i16]; 3] = [
     &LTP_GAIN_BITS_Q6_1,
     &LTP_GAIN_BITS_Q6_2,
 ];
-pub static GAIN_VECTORS_Q14: [&[[i16; 5]]; 3] =
+pub static GAIN_VECTORS_Q14: [&[[i16; LTP_ORDER]]; 3] =
     [&LTP_GAIN_VQ_0_Q14, &LTP_GAIN_VQ_1_Q14, &LTP_GAIN_VQ_2_Q14];

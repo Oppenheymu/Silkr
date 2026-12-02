@@ -1,13 +1,10 @@
 use alloc::vec::Vec;
 use core::iter::FusedIterator;
 
-use crate::Error;
+use crate::{Error, FRAME_DURATION_MS, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES};
 
 pub const STANDARD_HEADER: &[u8] = b"#!SILK_V3";
 pub const TENCENT_HEADER: &[u8] = b"\x02#!SILK_V3";
-pub const FRAME_DURATION_MS: u64 = 20;
-pub const MAX_PACKET_BYTES: usize = 1024;
-pub const MAX_FRAMES_PER_PACKET: usize = 5;
 
 const END_MARKER: u16 = u16::MAX;
 

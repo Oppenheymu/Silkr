@@ -5,11 +5,17 @@
 
 extern crate alloc;
 
+mod codec;
 #[expect(
     dead_code,
     reason = "staged DSP ports have consumers tracked in docs/migration-status.md"
 )]
 mod dsp;
+#[expect(
+    dead_code,
+    reason = "staged entropy consumers are tracked in docs/migration-status.md"
+)]
+mod entropy;
 mod error;
 // Internal codec components exposed for differential integration tests.
 #[doc(hidden)]
@@ -24,10 +30,10 @@ mod resampler;
 #[doc(hidden)]
 pub mod tables;
 
+pub use codec::define::{FRAME_DURATION_MS, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES};
 pub use error::Error;
 pub use framing::{
-    Container, FRAME_DURATION_MS, Header, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, Packet,
-    STANDARD_HEADER, TENCENT_HEADER, Writer, get_duration,
+    Container, Header, Packet, STANDARD_HEADER, TENCENT_HEADER, Writer, get_duration,
 };
 pub use options::{
     BitRate, Complexity, DecodeOptions, EncodeOptions, InternalSampleRate, PacketLossPercentage,
