@@ -16,6 +16,11 @@ mod error;
 pub mod fixed;
 mod framing;
 mod options;
+#[expect(
+    dead_code,
+    reason = "staged resampler consumers are tracked in docs/migration-status.md"
+)]
+mod resampler;
 #[doc(hidden)]
 pub mod tables;
 
