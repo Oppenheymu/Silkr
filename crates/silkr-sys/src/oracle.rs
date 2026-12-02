@@ -2,6 +2,7 @@
 
 pub mod dsp;
 pub mod fixed;
+pub mod resampler;
 pub mod tables;
 
 use core::ffi::{CStr, c_char};
