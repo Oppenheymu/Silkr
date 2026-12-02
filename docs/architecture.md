@@ -29,6 +29,13 @@ The crate-private `resampler` selects enum variants for the SDK's rate routes
 and owns the filter delays. The caller supplies PCM buffers and can query the
 required output span before processing a chunk.
 
+`codec/define` centralizes shared codec limits. `codec/state` describes the
+quantized frame parameters and decoded metadata. `entropy` owns per-packet
+arithmetic state and returns quantized indices and excitation to the codec.
+It maps LTP vectors and scaling from the existing tables. Decoder synthesis
+owns reconstruction and state carried between packets. LBRR is a trailing
+payload identified by the termination symbol and remaining byte count.
+
 ## Differential tests
 
 Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
@@ -36,7 +43,7 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. The DSP and resampler integration
+Keep parity tests under `silkr-core/tests`. The DSP, resampler, and entropy integration
 targets compile the private Rust sources by path. Feed both implementations
 identical fixed-seed inputs and boundary cases, then compare outputs,
 returned metadata, and any carried state. Core-only WebAssembly checks

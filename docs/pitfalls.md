@@ -34,3 +34,10 @@ choosing a Rust operation.
   A short chunk can leave an unwritten slot or request post-upsample input
   the inner kernel did not produce. Preserve caller buffer contents in
   unwritten slots and reject a batch that would read unwritten scratch data.
+- The range decoder zero-pads four-byte lookahead. Check consumed length and
+  final padding at the same boundaries as the SDK. A main payload with LBRR
+  leaves trailing bytes for a separate arithmetic stream.
+- A pulse block can signal up to seven LSB escape layers. Widen before taking
+  the magnitude of signed 8-bit pulses, since `-128` has magnitude `128`.
+  Decode shell splits in depth-first order and select the first rate level
+  when the estimated bit costs tie.

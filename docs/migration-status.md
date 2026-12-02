@@ -19,6 +19,12 @@ production encoder and decoder. Keep this checklist current within 90 lines.
 - Session 02 `resampler` ports the SDK's 14 resampler sources and state.
   The C oracle checks continuous 20 ms PCM at all 49 common rate pairs,
   extended rates, short chunks, filter reset, and standalone decimator state.
+- Session 03 `entropy` ports the range coder, shell coder, excitation signs,
+  pulses, and the arithmetic portion of frame parameter coding. `codec/define`
+  and `codec/state` share the limits and parameter types. The C oracle checks
+  all four internal bandwidths, voiced and unvoiced frames, conditional packet
+  state, LBRR, and malformed input. Packets from SDK-encoded PCM re-encode
+  byte for byte from the Rust-decoded indices.
 - `SKP_Silk_div_oabi.c` is N/A. It only defines the legacy ARM OABI signed
   division wrapper `SKP_DIV32_arm`, with no callers in this SDK tree. Rust uses
   `fixed::div32` for signed division by a nonzero divisor.
@@ -36,6 +42,7 @@ Check the dead-code expectations when wiring in their first consumers.
 | `filter` | 08 pitch prediction error, 09 LPC residual, 10 VAD and cutoff filters, 15 decoder output |
 | `resampler::down` standalone decimators | 08 pitch analysis |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder and decoder APIs |
+| `entropy` and `codec/state` | 15 decoder frames, 17 encoder frames and LBRR, 18 packet APIs |
 
 ## Remaining sessions
 
@@ -44,7 +51,6 @@ Rows list the files owned by each session and flag header-only or integration wo
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 03 | `codec/define`, `codec/state`, and shared fixed-point inlines | Header work in `SKP_Silk_define.h`, `SKP_Silk_structs.h`, `SKP_Silk_structs_FIX.h`, and `SKP_Silk_Inlines.h` |
 | 04 | `dsp/correlation`, `dsp/linear_solver` | `autocorr`, `warped_autocorrelation_FIX`, `corrMatrix_FIX`, `regularize_correlations_FIX`, `solve_LS_FIX` |
 | 05 | `lpc` analysis, synthesis, and stability | `burg_modified`, `schur`, `schur64`, `k2a`, `k2a_Q16`, `LPC_inv_pred_gain`, `LPC_synthesis_filter`, `LPC_synthesis_order16`, `bwexpander`, `bwexpander_32` |
 | 06 | `nlsf` conversion, stabilization, and interpolation | `A2NLSF`, `NLSF2A`, `NLSF2A_stable`, `NLSF_stabilize`, `LSF_cos_table`, `interpolate` |
@@ -52,8 +58,7 @@ Rows list the files owned by each session and flag header-only or integration wo
 | 08 | `pitch` estimation and lag reconstruction | `pitch_analysis_core`, `pitch_est_tables`, `find_pitch_lags_FIX`, `apply_sine_window`, `decode_pitch` |
 | 09 | `predictor` LTP, spectral prediction, and residual energy | `find_LTP_FIX`, `find_LPC_FIX`, `find_pred_coefs_FIX`, `LTP_analysis_filter_FIX`, `LTP_scale_ctrl_FIX`, `quant_LTP_gains_FIX`, `residual_energy_FIX`, `residual_energy16_FIX` |
 | 10 | `front_end` VAD, cutoff filters, and bandwidth detection | `VAD`, `detect_SWB_input`, `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, `control_audio_bandwidth` |
-| 11 | `entropy/range` arithmetic coder | `range_coder` |
-| 12 | `entropy/pulses` and parameter coding | `shell_coder`, `code_signs`, `encode_pulses`, `decode_pulses`, `encode_parameters`, `decode_parameters`, `gain_quant` |
+| 12 | `codec` gain quantization and dequantization | `gain_quant` |
 | 13 | `encoder/shaping` prefilter, gain control, and noise shaping | `prefilter_FIX`, `process_gains_FIX`, `noise_shape_analysis_FIX` |
 | 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |
 | 15 | `decoder` synthesis, frame processing, and configuration | `decode_core`, `decode_frame`, `decoder_set_fs`, `create_init_destroy` |
@@ -61,3 +66,8 @@ Rows list the files owned by each session and flag header-only or integration wo
 | 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX`, `LBRR_reset` |
 | 18 | `codec` packet, encoder, and decoder entry points | `enc_API`, `dec_API` |
 | 19 | Rust backend integration and codec parity | Workspace integration for Rust and Node, end-to-end differential verification |
+
+Session 03 also completed the entropy work previously listed under 11 and 12.
+The decoder in Session 15 will consume the quantized indices with the NLSF/LPC
+ports from 06 and 07, pitch reconstruction from 08, and gain dequantization
+from 12. It owns sample-rate resets, previous NLSFs, and LPC expansion after loss.
