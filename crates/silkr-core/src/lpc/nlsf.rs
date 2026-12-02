@@ -10,7 +10,7 @@ use crate::fixed::{add32, limit32, mul32, rshift_round32, sub32};
 use crate::tables::nlsf::Codebook;
 
 const MAX_STABILIZE_PASSES: usize = 20;
-const NLSF_RANGE_Q15: i32 = 1 << 15;
+pub(super) const NLSF_RANGE_Q15: i32 = 1 << 15;
 
 pub(crate) fn decode<const ORDER: usize>(
     codebook: &Codebook<ORDER>,
