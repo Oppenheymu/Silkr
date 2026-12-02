@@ -4,11 +4,8 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::InternalSampleRate;
-use crate::codec::define::NB_SUBFR;
+use crate::codec::define::{MAX_PITCH_LAG_MS, MIN_PITCH_LAG_MS, NB_SUBFR};
 use crate::tables::pitch_contour::{LAGS_STAGE2, LAGS_STAGE3};
-
-pub(crate) const MIN_LAG_MS: usize = 2;
-pub(crate) const MAX_LAG_MS: usize = 18;
 
 pub(crate) fn decode_pitch(
     lag_index: usize,
@@ -16,7 +13,7 @@ pub(crate) fn decode_pitch(
     rate: InternalSampleRate,
 ) -> Option<[i32; NB_SUBFR]> {
     let rate_khz = rate.hz() as usize / 1000;
-    if lag_index > (MAX_LAG_MS - MIN_LAG_MS) * rate_khz {
+    if lag_index > (MAX_PITCH_LAG_MS - MIN_PITCH_LAG_MS) * rate_khz {
         return None;
     }
     let rows: [&[i16]; NB_SUBFR] = if rate == InternalSampleRate::Hz8000 {
@@ -27,6 +24,6 @@ pub(crate) fn decode_pitch(
     if contour_index >= rows[0].len() {
         return None;
     }
-    let base = (MIN_LAG_MS * rate_khz + lag_index) as i32;
+    let base = (MIN_PITCH_LAG_MS * rate_khz + lag_index) as i32;
     Some(rows.map(|row| base + i32::from(row[contour_index])))
 }

@@ -8,6 +8,11 @@ extern crate alloc;
 mod codec;
 #[expect(
     dead_code,
+    reason = "decoder synthesis consumers are tracked in docs/migration-status.md"
+)]
+mod decoder;
+#[expect(
+    dead_code,
     reason = "staged DSP ports have consumers tracked in docs/migration-status.md"
 )]
 mod dsp;

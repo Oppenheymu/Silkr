@@ -4,7 +4,8 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::codec::define::MAX_LPC_ORDER;
-use crate::fixed::{fix_const, lshift32, rshift_round32, smlaww, smmul, smulwb, sub32};
+use crate::dsp::math::inverse_q;
+use crate::fixed::{fix_const, lshift32, rshift_round32, smmul, sub32};
 
 const COEFFICIENT_LIMIT_Q16: i32 = fix_const(0.99975, 16);
 
@@ -38,7 +39,7 @@ fn inverse_pred_gain<T: Copy>(coefficients: &[T], to_q16: impl Fn(T) -> i32) -> 
         inverse_gain_q30 = smmul(inverse_gain_q30, multiplier_q30) << 2;
 
         if k != 0 {
-            let reciprocal_q16 = reciprocal_q46(multiplier_q30);
+            let reciprocal_q16 = inverse_q(multiplier_q30, 46);
             let headroom = reciprocal_q16.leading_zeros() - 1;
             let normalized = lshift32(reciprocal_q16, headroom);
             for (i, output) in next[..k].iter_mut().enumerate() {
@@ -50,15 +51,4 @@ fn inverse_pred_gain<T: Copy>(coefficients: &[T], to_q16: impl Fn(T) -> i32) -> 
         }
     }
     Ok(inverse_gain_q30)
-}
-
-fn reciprocal_q46(denominator_q30: i32) -> i32 {
-    // The reflection limit guarantees a denominator greater than 1 << 15.
-    // The SDK's final shift to Q46 is therefore always a right shift here.
-    let headroom = denominator_q30.leading_zeros() - 1;
-    let normalized = denominator_q30 << headroom;
-    let estimate = (i32::MAX >> 2) / (normalized >> 16);
-    let error_q32 = lshift32(-smulwb(normalized, estimate), 3);
-    let refined = smlaww(estimate << 16, error_q32, estimate);
-    refined >> (15 - headroom)
 }

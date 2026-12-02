@@ -3,13 +3,62 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::fixed::{add_rshift32, clz32, mla32, ror32, smlawb, smulbb};
+use crate::fixed::{
+    add_rshift32, clz32, lshift_sat32, lshift32, mla32, ror32, smlawb, smlaww, smmul, smulbb,
+    smulwb, sub32,
+};
+
+fn fraction_q7(input: i32, zeros: i32) -> i32 {
+    ror32(input, 24 - zeros) & 0x7f
+}
 
 /// Approximates 128 * log2 for positive linear inputs.
 pub(crate) fn lin2log(input: i32) -> i32 {
     let zeros = clz32(input);
-    let fraction = ror32(input, 24 - zeros) & 0x7f;
+    let fraction = fraction_q7(input, zeros);
     ((31 - zeros) << 7) + smlawb(fraction, fraction * (128 - fraction), 179)
+}
+
+pub(crate) fn sqrt_approx(input: i32) -> i32 {
+    if input <= 0 {
+        return 0;
+    }
+    let zeros = clz32(input);
+    let base = if zeros & 1 == 0 { 46214 } else { 32768 } >> (zeros >> 1);
+    smlawb(base, base, smulbb(213, fraction_q7(input, zeros)))
+}
+
+/// SDK reciprocal approximation for positive fixed-point denominators.
+pub(crate) fn inverse_q(denominator: i32, output_q: i32) -> i32 {
+    debug_assert!(denominator > 0);
+    let headroom = clz32(denominator) - 1;
+    let normalized = denominator << headroom;
+    let estimate = (i32::MAX >> 2) / (normalized >> 16);
+    let error_q32 = lshift32(-smulwb(normalized, estimate), 3);
+    let refined = smlaww(estimate << 16, error_q32, estimate);
+    rescale(refined, 61 - headroom - output_q)
+}
+
+/// SDK division approximation for positive fixed-point operands.
+pub(crate) fn divide_q(numerator: i32, denominator: i32, output_q: i32) -> i32 {
+    debug_assert!(numerator > 0 && denominator > 0);
+    let num_headroom = clz32(numerator) - 1;
+    let den_headroom = clz32(denominator) - 1;
+    let numerator = numerator << num_headroom;
+    let denominator = denominator << den_headroom;
+    let inverse = (i32::MAX >> 2) / (denominator >> 16);
+    let estimate = smulwb(numerator, inverse);
+    let residual = sub32(numerator, lshift32(smmul(denominator, estimate), 3));
+    let refined = smlawb(estimate, residual, inverse);
+    rescale(refined, 29 + num_headroom - den_headroom - output_q)
+}
+
+fn rescale(value: i32, right_shift: i32) -> i32 {
+    match right_shift {
+        ..=0 => lshift_sat32(value, (-right_shift) as u32),
+        1..32 => value >> right_shift,
+        _ => 0,
+    }
 }
 
 /// Converts a Q7 logarithm to the linear scale with saturation.

@@ -2,6 +2,10 @@ use silkr_core::{InternalSampleRate, fixed, tables};
 use silkr_sys::oracle::entropy as sdk;
 
 // Compile the private production sources until the Rust codec consumes them.
+#[expect(
+    dead_code,
+    reason = "entropy tests compile only the packet coding consumers of shared limits"
+)]
 #[path = "../src/codec/mod.rs"]
 mod codec;
 #[path = "../src/entropy/mod.rs"]
