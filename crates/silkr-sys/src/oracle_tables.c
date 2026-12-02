@@ -121,7 +121,7 @@ const void *silkr_oracle_ltp(size_t book, int field, size_t *size) {
 
 enum SilkrNlsfField { NLSF_MIN_DELTA, NLSF_VECTORS, NLSF_RATES, NLSF_CDF, NLSF_MIDDLE };
 
-static const SKP_Silk_NLSF_CB_struct *nlsf_codebook(size_t order, size_t book) {
+const SKP_Silk_NLSF_CB_struct *silkr_oracle_nlsf_codebook(size_t order, size_t book) {
     static const SKP_Silk_NLSF_CB_struct *const BOOKS_10[] = {
         &SKP_Silk_NLSF_CB0_10, &SKP_Silk_NLSF_CB1_10
     };
@@ -142,12 +142,12 @@ static const SKP_Silk_NLSF_CB_struct *nlsf_codebook(size_t order, size_t book) {
 }
 
 size_t silkr_oracle_nlsf_stage_count(size_t order, size_t book) {
-    const SKP_Silk_NLSF_CB_struct *cb = nlsf_codebook(order, book);
+    const SKP_Silk_NLSF_CB_struct *cb = silkr_oracle_nlsf_codebook(order, book);
     return cb == NULL ? 0 : (size_t)cb->nStages;
 }
 
 const void *silkr_oracle_nlsf(size_t order, size_t book, size_t stage, int field, size_t *size) {
-    const SKP_Silk_NLSF_CB_struct *cb = nlsf_codebook(order, book);
+    const SKP_Silk_NLSF_CB_struct *cb = silkr_oracle_nlsf_codebook(order, book);
     if (cb == NULL) {
         return NULL;
     }

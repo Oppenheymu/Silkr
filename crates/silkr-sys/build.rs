@@ -36,12 +36,14 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_dsp.c");
         println!("cargo:rerun-if-changed=src/oracle_entropy.c");
         println!("cargo:rerun-if-changed=src/oracle_fixed.c");
+        println!("cargo:rerun-if-changed=src/oracle_lpc_dec.c");
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         build.files([
             "src/oracle_dsp.c",
             "src/oracle_entropy.c",
             "src/oracle_fixed.c",
+            "src/oracle_lpc_dec.c",
             "src/oracle_resampler.c",
             "src/oracle_tables.c",
         ]);
