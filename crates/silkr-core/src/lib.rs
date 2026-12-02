@@ -6,10 +6,6 @@
 extern crate alloc;
 
 mod codec;
-#[expect(
-    dead_code,
-    reason = "decoder synthesis consumers are tracked in docs/migration-status.md"
-)]
 mod decoder;
 #[expect(
     dead_code,
@@ -32,10 +28,6 @@ mod framing;
 )]
 mod lpc;
 mod options;
-#[expect(
-    dead_code,
-    reason = "staged pitch consumers are tracked in docs/migration-status.md"
-)]
 mod pitch;
 #[expect(
     dead_code,
@@ -46,6 +38,7 @@ mod resampler;
 pub mod tables;
 
 pub use codec::define::{FRAME_DURATION_MS, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES};
+pub use decoder::{Decoder, FrameInfo, PacketInfo, decode_silk, inspect_packet};
 pub use error::Error;
 pub use framing::{
     Container, Header, Packet, STANDARD_HEADER, TENCENT_HEADER, Writer, get_duration,

@@ -4,19 +4,28 @@ use silkr_sys::oracle::{decoder_core as sdk, entropy};
 #[path = "decoder_core/boundaries.rs"]
 mod boundaries;
 
-// Compile the private decoder and its DSP dependencies until frame integration.
+// Compile the private synthesis stages and their DSP dependencies.
 #[expect(
     dead_code,
     reason = "frame parameter reconstruction is staged separately"
 )]
 #[path = "../src/codec/state.rs"]
 mod codec_state;
-#[expect(
-    dead_code,
-    reason = "packet and output state are consumed by later decoder stages"
-)]
-#[path = "../src/decoder/mod.rs"]
-mod decoder;
+#[path = "decoder_core"]
+mod decoder {
+    #[path = "../../src/decoder/cng.rs"]
+    pub(crate) mod cng;
+    #[path = "../../src/decoder/lbrr.rs"]
+    pub(crate) mod lbrr;
+    #[path = "../../src/decoder/plc.rs"]
+    pub(crate) mod plc;
+    #[path = "../../src/decoder/prediction.rs"]
+    mod prediction;
+    #[path = "../../src/decoder/state.rs"]
+    pub(crate) mod state;
+    #[path = "../../src/decoder/synthesis.rs"]
+    pub(crate) mod synthesis;
+}
 #[expect(
     dead_code,
     reason = "the decoder tests use only the synthesis and LBRR limits"

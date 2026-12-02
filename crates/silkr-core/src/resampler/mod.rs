@@ -17,6 +17,7 @@ pub(crate) enum ResampleError {
     OutputTooSmall,
 }
 
+#[derive(Clone)]
 pub(crate) struct Resampler {
     core: Core,
     outer: Option<Outer>,
@@ -85,6 +86,7 @@ impl Resampler {
     }
 }
 
+#[derive(Clone)]
 struct Outer {
     pre: RateShift,
     post: RateShift,

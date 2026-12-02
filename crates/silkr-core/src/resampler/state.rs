@@ -31,14 +31,14 @@ impl RateShift {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Delays {
     pub(super) core: CoreDelays,
     pub(super) pre: [i32; 2],
     pub(super) post: [i32; 2],
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct CoreDelays {
     iir: [i32; 6],
     fractional: [i16; up::FRACTIONAL_ORDER],
@@ -97,6 +97,7 @@ impl Kernel {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Core {
     kernel: Kernel,
     batch_size: usize,

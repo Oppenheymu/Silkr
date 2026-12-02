@@ -112,7 +112,7 @@ pub(super) struct Fir {
     pub(super) prehalve: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct FirDelays {
     ar: [i32; 2],
     history: [i32; DOWN_FIR_ORDER],

@@ -4,11 +4,7 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::InternalSampleRate;
-use crate::codec::{
-    define::*,
-    state::{FrameTermination, SignalType},
-};
-use crate::resampler::Resampler;
+use crate::codec::{define::*, state::SignalType};
 use crate::tables::{
     misc,
     nlsf::{CB0_10, CB0_16, CB1_10, CB1_16, Codebook},
@@ -19,6 +15,7 @@ pub(crate) enum NlsfCodebooks {
     Wide([&'static Codebook<MAX_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
 }
 
+#[derive(Clone)]
 pub(crate) struct DecoderState {
     pub(crate) prev_inv_gain_q16: i32,
     pub(crate) ltp_q16: [i32; DEC_LTP_HISTORY_LENGTH],
@@ -28,24 +25,12 @@ pub(crate) struct DecoderState {
     pub(crate) output_history: [i16; DEC_LTP_HISTORY_LENGTH],
     pub(crate) previous_lag: i32,
     pub(crate) last_gain_index: i32,
-    pub(crate) last_gain_index_enhancement: i32,
     pub(crate) hp_state: [i32; DEC_HP_ORDER],
     rate: InternalSampleRate,
-    pub(crate) previous_api_sample_rate: u32,
     pub(crate) previous_nlsf_q15: [i32; MAX_LPC_ORDER],
     pub(crate) first_frame_after_reset: bool,
 
-    // The borrowed range coder and previous type/offset are held by the
-    // packet's ParameterDecoder. The signal history can outlive that payload.
-    pub(crate) bytes_left: usize,
-    pub(crate) frames_decoded: usize,
-    pub(crate) frames_in_packet: usize,
-    pub(crate) more_internal_frames: bool,
-    pub(crate) frame_termination: FrameTermination,
-    pub(crate) resampler: Option<Resampler>,
     pub(crate) vad: bool,
-    pub(crate) no_fec_count: usize,
-    pub(crate) inband_fec_offset: usize,
 
     pub(crate) cng: CngState,
     pub(crate) loss_count: usize,
@@ -53,7 +38,7 @@ pub(crate) struct DecoderState {
     pub(crate) plc: PlcState,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct DecoderControl {
     pub(crate) pitch_lags: [i32; NB_SUBFR],
     pub(crate) gains_q16: [i32; NB_SUBFR],
@@ -68,7 +53,7 @@ pub(crate) struct DecoderControl {
     pub(crate) nlsf_interp_q2: usize,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct PlcState {
     pub(crate) pitch_lag_q8: i32,
     pub(crate) ltp_q14: [i16; LTP_ORDER],
@@ -83,6 +68,7 @@ pub(crate) struct PlcState {
     pub(crate) rate: Option<InternalSampleRate>,
 }
 
+#[derive(Clone)]
 pub(crate) struct CngState {
     pub(crate) excitation_q10: [i32; MAX_FRAME_LENGTH],
     pub(crate) smoothed_nlsf_q15: [i32; MAX_LPC_ORDER],
@@ -103,21 +89,11 @@ impl Default for DecoderState {
             output_history: [0; DEC_LTP_HISTORY_LENGTH],
             previous_lag: 100,
             last_gain_index: 1,
-            last_gain_index_enhancement: 0,
             hp_state: [0; DEC_HP_ORDER],
             rate: InternalSampleRate::Hz24000,
-            previous_api_sample_rate: 0,
             previous_nlsf_q15: [0; MAX_LPC_ORDER],
             first_frame_after_reset: true,
-            bytes_left: 0,
-            frames_decoded: 0,
-            frames_in_packet: 0,
-            more_internal_frames: false,
-            frame_termination: FrameTermination::Last,
-            resampler: None,
             vad: false,
-            no_fec_count: 0,
-            inband_fec_offset: 0,
             cng: CngState {
                 excitation_q10: [0; MAX_FRAME_LENGTH],
                 smoothed_nlsf_q15: [0; MAX_LPC_ORDER],

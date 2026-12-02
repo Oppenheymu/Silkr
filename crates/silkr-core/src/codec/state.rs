@@ -2,9 +2,10 @@ use crate::InternalSampleRate;
 
 use super::define::{NB_SUBFR, NLSF_MSVQ_MAX_CB_STAGES};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(usize)]
 pub(crate) enum SignalType {
+    #[default]
     Voiced = 0,
     Unvoiced = 1,
 }
@@ -22,6 +23,16 @@ pub(crate) enum FrameTermination {
     More = 1,
     LbrrPrevious = 2,
     LbrrTwoBack = 3,
+}
+
+impl FrameTermination {
+    pub(crate) fn fec_delay(self) -> Option<usize> {
+        match self {
+            Self::Last | Self::More => None,
+            Self::LbrrPrevious => Some(1),
+            Self::LbrrTwoBack => Some(2),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
