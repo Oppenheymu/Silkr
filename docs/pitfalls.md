@@ -41,3 +41,13 @@ choosing a Rust operation.
   the magnitude of signed 8-bit pulses, since `-128` has magnitude `128`.
   Decode shell splits in depth-first order and select the first rate level
   when the estimated bit costs tie.
+- Preserve the LPC inverse-gain step-down algorithm's approximate reciprocal,
+  signed high-word products, and Q24-to-Q16 rounding. Instability leaves a
+  partial Q30 gain, and zero Q30 gain can still accompany a stable result.
+- Keep the SDK's `98369` peak cap in NLSF-to-LPC conversion. The wide expander
+  truncates its full-word product. The Q12 stability expander rounds its
+  wrapping 32-bit product and follows the SDK's retry schedule, starting at
+  unity chirp and falling back to zero coefficients if retries are exhausted.
+- Decode subframe gains with the packet's absolute or delta index mode. The
+  SDK caps the logarithm used for gain reconstruction and carries the full
+  accumulated index forward across conditional frames.

@@ -36,6 +36,12 @@ It maps LTP vectors and scaling from the existing tables. Decoder synthesis
 owns reconstruction and state carried between packets. LBRR is a trailing
 payload identified by the termination symbol and remaining byte count.
 
+`lpc` reconstructs and stabilizes NLSFs, converts them to LPC coefficients,
+checks inverse prediction gain, and filters excitation. Its gain quantizer
+updates the caller's previous index, and synthesis updates a caller-owned Q14
+delay line. `pitch` reconstructs lag contours at the four internal rates.
+The cosine and contour ROM lives in `tables`.
+
 ## Differential tests
 
 Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
@@ -43,8 +49,8 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. The DSP, resampler, and entropy integration
-targets compile the private Rust sources by path. Feed both implementations
-identical fixed-seed inputs and boundary cases, then compare outputs,
-returned metadata, and any carried state. Core-only WebAssembly checks
+Keep parity tests under `silkr-core/tests`. The DSP, resampler, entropy, and LPC
+integration targets compile the private Rust sources by path. Feed both
+implementations identical fixed-seed inputs and boundary cases, then compare
+outputs, returned metadata, and any carried state. Core-only WebAssembly checks
 exercise the production dependency graph without compiling the native reference.
