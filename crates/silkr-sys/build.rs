@@ -49,6 +49,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_lpc_dec.c");
         println!("cargo:rerun-if-changed=src/oracle_lpc_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_nlsf_enc.c");
+        println!("cargo:rerun-if-changed=src/oracle_pitch_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         build.files([
@@ -61,6 +62,7 @@ fn main() -> io::Result<()> {
             "src/oracle_lpc_dec.c",
             "src/oracle_lpc_enc.c",
             "src/oracle_nlsf_enc.c",
+            "src/oracle_pitch_enc.c",
             "src/oracle_resampler.c",
             "src/oracle_tables.c",
         ]);
