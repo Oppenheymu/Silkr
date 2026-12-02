@@ -1,4 +1,4 @@
-use silkr_core::{InternalSampleRate, fixed};
+use silkr_core::{Complexity, InternalSampleRate, fixed};
 use silkr_sys::oracle::{decoder_core as sdk, entropy};
 
 #[path = "decoder_core/boundaries.rs"]

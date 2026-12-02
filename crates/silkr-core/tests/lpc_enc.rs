@@ -1,11 +1,14 @@
-use silkr_core::{InternalSampleRate, fixed};
+use silkr_core::{Complexity, InternalSampleRate, fixed};
 use silkr_sys::oracle::lpc_enc as sdk;
 
+#[expect(
+    dead_code,
+    reason = "the LPC oracle uses only analysis limits and types"
+)]
+#[path = "../src/codec/mod.rs"]
+mod codec;
 #[path = "lpc_enc/correlations.rs"]
 mod correlations;
-#[expect(dead_code, reason = "the LPC oracle uses only the analysis limits")]
-#[path = "../src/codec/define.rs"]
-mod define;
 #[expect(dead_code, reason = "the LPC oracle uses only analysis DSP")]
 #[path = "../src/dsp/mod.rs"]
 mod dsp;
@@ -17,16 +20,12 @@ mod lsf_cos;
 #[path = "lpc_enc/prediction.rs"]
 mod prediction;
 
-mod codec {
-    pub(crate) use crate::define;
-}
-
 mod tables {
     pub(crate) use crate::lsf_cos;
     pub(crate) use silkr_core::tables::{gain, nlsf};
 }
 
-use define::{MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, MIN_LPC_ORDER, NB_SUBFR};
+use codec::define::{self, MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, MIN_LPC_ORDER, NB_SUBFR};
 
 const ORDERS: [usize; 2] = [MIN_LPC_ORDER, MAX_LPC_ORDER];
 const PCM_CAPACITY: usize = NB_SUBFR * (MAX_SUBFRAME_LENGTH + MAX_LPC_ORDER) + 1;

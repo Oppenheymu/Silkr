@@ -11,6 +11,7 @@ use crate::tables::nlsf::Codebook;
 
 const MAX_STABILIZE_PASSES: usize = 20;
 pub(super) const NLSF_RANGE_Q15: i32 = 1 << 15;
+pub(super) const NO_INTERPOLATION_Q2: usize = 4;
 
 pub(crate) fn decode<const ORDER: usize>(
     codebook: &Codebook<ORDER>,
@@ -84,7 +85,7 @@ pub(crate) fn interpolate<const ORDER: usize>(
     second: &[i32; ORDER],
     weight_q2: usize,
 ) -> [i32; ORDER] {
-    debug_assert!(weight_q2 <= 4);
+    debug_assert!(weight_q2 <= NO_INTERPOLATION_Q2);
     core::array::from_fn(|i| {
         add32(
             first[i],
