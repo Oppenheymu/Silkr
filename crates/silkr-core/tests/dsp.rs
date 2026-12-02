@@ -45,6 +45,32 @@ fn nonlinear_approximations_match_sdk() {
     }
 }
 
+#[test]
+fn decoder_fixed_point_approximations_match_sdk() {
+    use silkr_sys::oracle::decoder_core as sdk;
+
+    let inputs = [i32::MIN, -1, 0, 1, 2, i32::MAX]
+        .into_iter()
+        .chain(random_words(0x31df_e504).take(4096));
+    let denominators = [1, 2, i32::MAX, 1, i32::MAX, 32767]
+        .into_iter()
+        .chain(random_words(0x591b_4315).map(|word| (word & i32::MAX).max(1)));
+    for (input, denominator) in inputs.zip(denominators) {
+        assert_eq!(math::sqrt_approx(input), sdk::sqrt_approx(input));
+        for q in [32, 46] {
+            assert_eq!(
+                math::inverse_q(denominator, q),
+                sdk::inverse_q(denominator, q)
+            );
+        }
+        let numerator = (input & i32::MAX).max(1);
+        assert_eq!(
+            math::divide_q(numerator, denominator, 16),
+            sdk::divide_q(numerator, denominator, 16)
+        );
+    }
+}
+
 #[repr(align(4))]
 struct AlignedPcm([i16; 513]);
 

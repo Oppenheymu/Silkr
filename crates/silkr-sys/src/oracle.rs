@@ -1,5 +1,6 @@
 //! Reference entry points for differential tests against the vendored SDK.
 
+pub mod decoder_core;
 pub mod dsp;
 pub mod entropy;
 pub mod fixed;

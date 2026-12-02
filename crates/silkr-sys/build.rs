@@ -33,6 +33,7 @@ fn main() -> io::Result<()> {
         build.file("src/shim.c");
     }
     if oracle {
+        println!("cargo:rerun-if-changed=src/oracle_decoder_core.c");
         println!("cargo:rerun-if-changed=src/oracle_dsp.c");
         println!("cargo:rerun-if-changed=src/oracle_entropy.c");
         println!("cargo:rerun-if-changed=src/oracle_fixed.c");
@@ -40,6 +41,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         build.files([
+            "src/oracle_decoder_core.c",
             "src/oracle_dsp.c",
             "src/oracle_entropy.c",
             "src/oracle_fixed.c",
