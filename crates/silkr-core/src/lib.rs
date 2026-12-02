@@ -1,10 +1,15 @@
-//! Portable types and file framing for SILK v3.
+//! Portable types, file framing, and codec primitives for SILK v3.
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+#[expect(
+    dead_code,
+    reason = "staged DSP ports have consumers tracked in docs/migration-status.md"
+)]
+mod dsp;
 mod error;
 // Internal codec components exposed for differential integration tests.
 #[doc(hidden)]
