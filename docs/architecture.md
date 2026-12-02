@@ -33,11 +33,11 @@ owns reconstruction and state carried between packets.
 `lpc` owns Burg and Schur analysis, reflection conversion, both directions of
 LPC and NLSF conversion, and synthesis with caller-owned Q14 history.
 Encoder LPC analysis selects interpolation by residual energy. NLSF
-quantization shares the decoder's codebooks, stabilization, and interpolation.
-Its multistage search keeps survivors and sort buffers in fixed stack arrays.
+quantization shares codebooks, stabilization, and interpolation with decoding.
 `dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
-`pitch` reconstructs lag contours at the four internal rates. The cosine and
-contour ROM lives in `tables`.
+Pitch search and reconstruction share contour ROM in `tables`. The encoder
+applies the LPC window, filters the residual, and searches at 4 kHz, 8 kHz, and the input rate.
+The pitch step updates LTP correlation. The frame encoder commits the last lag.
 
 `Decoder` processes one borrowed packet at a time with packet-local entropy
 state and persistent synthesis, PLC, CNG, high-pass, and resampler history.
