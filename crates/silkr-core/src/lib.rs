@@ -21,7 +21,17 @@ mod error;
 #[doc(hidden)]
 pub mod fixed;
 mod framing;
+#[expect(
+    dead_code,
+    reason = "staged LPC and gain consumers are tracked in docs/migration-status.md"
+)]
+mod lpc;
 mod options;
+#[expect(
+    dead_code,
+    reason = "staged pitch consumers are tracked in docs/migration-status.md"
+)]
+mod pitch;
 #[expect(
     dead_code,
     reason = "staged resampler consumers are tracked in docs/migration-status.md"
