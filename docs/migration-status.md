@@ -45,42 +45,42 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
   `schur64`, `k2a`, `k2a_Q16`, `burg_modified`, and `A2NLSF`.
   Oracle parity includes scale and matrix updates, residual Q values, A2NLSF
   bandwidth expansion and fallback, and LPC orders 10 and 16.
-- `SKP_Silk_div_oabi.c` is N/A. It only defines the legacy ARM OABI signed
-  division wrapper `SKP_DIV32_arm`, with no callers in this SDK tree. Rust uses
-  `fixed::div32` for signed division by a nonzero divisor.
+- Session 08 ports `NLSF_VQ_weights_laroia`, `NLSF_VQ_sum_error_FIX`,
+  `NLSF_VQ_rate_distortion_FIX`, `NLSF_MSVQ_encode_FIX`, `process_NLSFs_FIX`,
+  `find_LPC_FIX`, and `VQ_nearest_neighbor_FIX`. Oracle parity covers all four
+  rates, survivor limits 2, 4, and 16, and optional interpolation.
+- `SKP_Silk_div_oabi.c` defines the unused ARM OABI wrapper `SKP_DIV32_arm`.
+  Rust uses `fixed::div32` for signed division by a nonzero divisor.
 
 ## Staged module consumers
 
-These modules remain crate-private while production callers are staged.
-Check the dead-code expectations when wiring in their first consumers.
+Review dead-code expectations when wiring in the first production consumers.
 
 | Port | Planned consumers |
 | --- | --- |
-| `math`, `vector` | 08 pitch analysis, 09 predictor analysis, 10 VAD and cutoff filters |
-| `sort` | 08 pitch candidate selection, 09 NLSF codebook search |
-| `filter` | 08 pitch prediction error, 09 LPC residual, 10 VAD and cutoff filters |
-| `resampler::down` standalone decimators | 08 pitch analysis |
+| `math`, `vector` | Pitch analysis, 09 predictor analysis, 10 VAD and cutoff filters |
+| `sort` | Pitch candidate selection, 09 NLSF codebook search via `lpc::nlsf_quantize` |
+| `filter` | Pitch prediction error, 09 LPC residual, 10 VAD and cutoff filters |
+| `resampler::down` standalone decimators | Pitch analysis |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
 | `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
-| `lpc::bandwidth`, `lpc::pred_gain` | 08 pitch analysis, 09 LPC prediction, 13 noise shaping |
-| `dsp::correlation`, `dsp::linear_solver` | 08 pitch autocorrelation, 09 LTP correlation and LDL, 13 warped autocorrelation |
-| `lpc::burg`, `lpc::a2nlsf` | 09 predictor analysis and NLSF interpolation |
-| `lpc::reflection` | 08 pitch Q15 Schur and step-up, 13 shaping Q16 Schur and step-up |
-| `lpc::nlsf` | 09 NLSF codebook search and prediction |
+| `lpc::bandwidth`, `lpc::pred_gain` | Pitch analysis, 09 LPC prediction, 13 noise shaping |
+| `dsp::correlation`, `dsp::linear_solver` | Pitch autocorrelation, 09 LTP correlation and LDL, 13 warped autocorrelation |
+| `lpc::burg`, `lpc::a2nlsf` | 09 predictor analysis via `lpc::find` |
+| `lpc::reflection` | Pitch Q15 Schur and step-up, 13 shaping Q16 Schur and step-up |
+| `lpc::find`, `lpc::nlsf_quantize`, `lpc::vq` | 09 predictor analysis and LTP gain quantization |
 | `lpc::gain` | 13 encoder gain processing, 17 LBRR gain reconstruction |
-| `tables::pitch_contour` | 08 pitch estimation |
+| `tables::pitch_contour` | Pitch estimation |
 | `decoder::lbrr` | 17 encoder frame and packet-size changes |
 
 ## Remaining sessions
 
-The C file column uses stems relative to `vendor/silk/src/SKP_Silk_*.c`.
-Rows list the files owned by each session and flag header-only or integration work.
+The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 08 | `pitch` estimation | `pitch_analysis_core`, `pitch_est_tables` search ranges and sizes, `find_pitch_lags_FIX`, `apply_sine_window` |
-| 09 | `predictor` LTP, spectral prediction, and residual energy | `find_LTP_FIX`, `find_LPC_FIX`, `find_pred_coefs_FIX`, `LTP_analysis_filter_FIX`, `LTP_scale_ctrl_FIX`, `quant_LTP_gains_FIX`, `residual_energy_FIX`, `residual_energy16_FIX` |
-| Before 09 predictor integration | NLSF quantization and codebook search | `NLSF_MSVQ_encode_FIX`, `NLSF_VQ_weights_laroia`, `NLSF_VQ_sum_error_FIX`, `NLSF_VQ_rate_distortion_FIX`, `process_NLSFs_FIX`, `VQ_nearest_neighbor_FIX` |
+| Before 09 predictor integration | `pitch` estimation | `pitch_analysis_core`, `pitch_est_tables` search ranges and sizes, `find_pitch_lags_FIX`, `apply_sine_window` |
+| 09 | `predictor` LTP, spectral prediction, and residual energy | `find_LTP_FIX`, `find_pred_coefs_FIX`, `LTP_analysis_filter_FIX`, `LTP_scale_ctrl_FIX`, `quant_LTP_gains_FIX`, `residual_energy_FIX`, `residual_energy16_FIX` |
 | 10 | `front_end` VAD, cutoff filters, and bandwidth detection | `VAD`, `detect_SWB_input`, `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, `control_audio_bandwidth` |
 | 13 | `encoder/shaping` prefilter, gain control, and noise shaping | `prefilter_FIX`, `process_gains_FIX`, `noise_shape_analysis_FIX` |
 | 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |

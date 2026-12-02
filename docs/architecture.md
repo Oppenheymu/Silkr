@@ -17,15 +17,12 @@ Keep this guide within 60 lines and record the active migration sequence in
 
 ## Rust modules
 
-Place arithmetic in `fixed`, ROM data in `tables`, and shared signal processing
-in `dsp`. Keep stateful stages and their state in the codec modules that own
-them. Separate modules by algorithm or responsibility, aiming for fewer than
-300 lines per Rust source file. Keep helpers module-private and use
-`pub(crate)` when callers in other modules need access. Reserve crate-root
-exports for the public codec and container API.
+Place arithmetic in `fixed`, ROM in `tables`, and shared processing in `dsp`.
+Keep stage state in its owning module. Aim for fewer than 300 lines per Rust
+file. Use module-private helpers or `pub(crate)` for cross-module callers.
+Reserve crate-root exports for the public codec and container API.
 
-The crate-private `resampler` owns the filter delays and processes successive
-chunks in caller-supplied PCM buffers.
+The `resampler` owns filter delays and processes caller-supplied PCM buffers.
 
 `codec/define` centralizes shared codec limits. `codec/state` describes the
 quantized frame parameters and decoded metadata. `entropy` owns per-packet
@@ -35,6 +32,9 @@ owns reconstruction and state carried between packets.
 
 `lpc` owns Burg and Schur analysis, reflection conversion, both directions of
 LPC and NLSF conversion, and synthesis with caller-owned Q14 history.
+Encoder LPC analysis selects interpolation by residual energy. NLSF
+quantization shares the decoder's codebooks, stabilization, and interpolation.
+Its multistage search keeps survivors and sort buffers in fixed stack arrays.
 `dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
 `pitch` reconstructs lag contours at the four internal rates. The cosine and
 contour ROM lives in `tables`.

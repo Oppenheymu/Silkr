@@ -11,23 +11,20 @@ Keep this list within 60 lines and verify operations against the C source.
   products use an `i64` intermediate before the prescribed shift and narrowing.
 - `abs32` wraps at `i32::MIN`. `div32` takes a nonzero divisor, truncates toward
   zero, and wraps the minimum-word quotient by minus one.
-- SDK energy accumulation peels a halfword at addresses congruent to 2 modulo
-  4. Match the pairing and preserve the logical shifts and headroom step. The
-  Oracle bridge returns zero energy and shift for empty input because the
-  vendor's alignment prologue can read before checking the length.
+- SDK energy accumulation peels a halfword at addresses congruent to 2 modulo 4.
+  Preserve pairing, logical shifts, and headroom. The bridge returns zeros for
+  empty input because the SDK alignment prologue can read before checking length.
 - The sigmoid saturates before taking the magnitude of `i32::MIN`. The C
   bridge supplies the negative clipping threshold for that boundary.
 - The analysis filter bank processes complete pairs. Streaming callers carry a
   trailing sample forward themselves when a chunk ends between pair members.
-- Some C callers reuse the input buffer for a biquad output or the low band of
-  the analysis filter bank. When porting those callers, use disjoint buffers
-  or add an explicit in-place entry point with state and output parity tests.
+- C callers can reuse input for biquad or analysis filter bank output. Use
+  disjoint buffers or an in-place entry point with state and output parity tests.
 - The resampler carries filter delays across calls and restarts its Q16 phase
   for each batch. At standard SILK rates, use full 10 or 20 ms chunks for
   the nominal sample count. A trailing sample in a down2 stage is discarded.
-- The fractional IIR/FIR interpolator uses six 16-bit history samples. The
-  SDK copies additional bytes through its word array. Rust stores the six
-  samples that the FIR reads.
+- The fractional IIR/FIR interpolator reads six 16-bit history samples.
+  The SDK copies additional bytes through its word array.
 - Above 48 kHz, the SDK advances the output pointer by a rounded Q16 stride.
   A short chunk can leave an unwritten slot or request post-upsample input
   the inner kernel did not produce. Preserve caller buffer contents in
@@ -36,16 +33,19 @@ Keep this list within 60 lines and verify operations against the C source.
   final padding at the SDK boundaries. An LBRR terminator requires a suffix.
   The SDK encoder can omit the suffix when its output buffer is too small.
   SILK has no checksum, so a byte flip can still produce a valid packet.
-- A pulse block can signal up to seven LSB escape layers. Widen before taking
-  the magnitude of signed 8-bit pulses, since `-128` has magnitude `128`.
-  Decode shell splits in depth-first order and select the first rate level
-  when the estimated bit costs tie.
+- A pulse block can signal up to seven LSB escape layers. Widen signed 8-bit
+  pulses before taking magnitude. Decode shell splits in depth-first order
+  and select the first rate level on ties.
 - Preserve the LPC inverse-gain step-down algorithm's approximate reciprocal,
   signed high-word products, and Q24-to-Q16 rounding. Instability leaves a
   partial Q30 gain, and zero Q30 gain can still accompany a stable result.
 - NLSF-to-LPC keeps the SDK's `98369` peak cap and rounded Q12 stability
   expansion. LPC-to-NLSF uses the truncating wide expander, searches both
   polynomials within the same cosine interval, and can mutate the Q16 input.
+- NLSF beam search keeps the first path on ties. Fluctuation costs compare
+  stabilized candidates with the previous quantized NLSF and saturate when
+  added to the last stage cost. LPC interpolation compares energies at a
+  common scale after omitting each subframe's history prefix.
 - Lagged correlations shift each sample product before accumulation. The Gram
   matrix removes history before applying the requested shift floor. LDL adds
   its retry load to every diagonal and restarts factorization.
