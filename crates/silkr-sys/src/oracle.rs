@@ -1,5 +1,6 @@
 //! Reference entry points for differential tests against the vendored SDK.
 
+pub mod dsp;
 pub mod fixed;
 pub mod tables;
 

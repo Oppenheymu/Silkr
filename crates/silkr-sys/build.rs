@@ -33,9 +33,14 @@ fn main() -> io::Result<()> {
         build.file("src/shim.c");
     }
     if oracle {
+        println!("cargo:rerun-if-changed=src/oracle_dsp.c");
         println!("cargo:rerun-if-changed=src/oracle_fixed.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
-        build.files(["src/oracle_fixed.c", "src/oracle_tables.c"]);
+        build.files([
+            "src/oracle_dsp.c",
+            "src/oracle_fixed.c",
+            "src/oracle_tables.c",
+        ]);
     }
 
     if env::var("CARGO_CFG_TARGET_ENDIAN").as_deref() == Ok("big") {
