@@ -2,7 +2,23 @@ name: Verify
 
 on:
   push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - LICENSE
+      - NOTICE
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - LICENSE
+      - NOTICE
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -34,6 +50,9 @@ jobs:
           cache-dependency-path: crates/silkr-napi/package-lock.json
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.platform }}
       - name: Verify Rust workspace
         run: |
           cargo +stable fmt --all -- --check
