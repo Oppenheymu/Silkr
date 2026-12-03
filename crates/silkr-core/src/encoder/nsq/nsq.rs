@@ -4,11 +4,11 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use super::{
-    FrameControl, NsqState,
+    FrameControl, NsqState, long_term_prediction, short_term_prediction,
     state::{Feedback, LPC_HISTORY_LENGTH, LtpScratch, Subframe, scale_short_term},
 };
-use crate::codec::define::{LTP_ORDER, MAX_FRAME_LENGTH, MAX_SUBFRAME_LENGTH, NB_SUBFR};
-use crate::dsp::prediction::{prediction_tap_sum, scale_to_pcm};
+use crate::codec::define::{MAX_FRAME_LENGTH, MAX_SUBFRAME_LENGTH, NB_SUBFR};
+use crate::dsp::prediction::scale_to_pcm;
 use crate::fixed::{add32, lshift32, rand32, rshift_round32, smlawb, smulbb, sub32};
 
 impl NsqState {
@@ -130,19 +130,4 @@ impl NsqState {
             self.ltp_shaping_q10[self.shaping_index - 1],
         )
     }
-}
-
-fn short_term_prediction(history_q14: &[i32], coefficients_q12: &[i16]) -> i32 {
-    let start = history_q14.len() - coefficients_q12.len();
-    prediction_tap_sum(&history_q14[start..], coefficients_q12)
-}
-
-fn long_term_prediction(
-    history_q16: &[i32],
-    write: usize,
-    lag: usize,
-    coefficients_q14: &[i16; LTP_ORDER],
-) -> i32 {
-    let end = write - lag + LTP_ORDER / 2 + 1;
-    prediction_tap_sum(&history_q16[end - LTP_ORDER..end], coefficients_q14)
 }

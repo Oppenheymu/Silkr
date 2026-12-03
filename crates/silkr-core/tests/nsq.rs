@@ -25,6 +25,9 @@ use codec::{
 };
 use nsq::{FrameControl, NsqState};
 
+#[path = "nsq/del_dec.rs"]
+mod del_dec;
+
 const RATES: [InternalSampleRate; 4] = [
     InternalSampleRate::Hz8000,
     InternalSampleRate::Hz12000,
@@ -132,7 +135,14 @@ fn compare_frame(
     sdk::run(reference, control, input, &mut expected);
 
     let mut actual = vec![0; input.len()];
-    let frame = FrameControl {
+    state.nsq(input, &mut actual, &frame_control(control));
+    assert_samples(&actual, &expected, "pulses", &case);
+    assert_state(state, reference, &case);
+    actual
+}
+
+fn frame_control(control: &sdk::Control) -> FrameControl<'_> {
+    FrameControl {
         signal: if control.signal == 0 {
             SignalType::Voiced
         } else {
@@ -153,10 +163,10 @@ fn compare_frame(
         gains_q16: &control.gains_q16,
         lambda_q10: control.lambda_q10,
         ltp_scale_q14: control.ltp_scale_q14,
-    };
-    state.nsq(input, &mut actual, &frame);
+    }
+}
 
-    assert_samples(&actual, &expected, "pulses", case);
+fn assert_state(state: &NsqState, reference: &sdk::State, case: &impl core::fmt::Debug) {
     assert_samples(
         &state.reconstructed,
         &reference.reconstructed,
@@ -194,14 +204,13 @@ fn compare_frame(
         reference.rewhitened != 0,
         "{case:?}: rewhitening flag"
     );
-    actual
 }
 
 fn assert_samples<T: Eq + core::fmt::Debug>(
     actual: &[T],
     expected: &[T],
     field: &str,
-    case: (InternalSampleRate, i32, usize),
+    case: &impl core::fmt::Debug,
 ) {
     assert_eq!(actual.len(), expected.len());
     for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
