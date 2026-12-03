@@ -1,24 +1,33 @@
 use silkr_core::{
-    BitRate, Complexity, Container, DecodeOptions, EncodeOptions, Encoder, Error, Header,
-    InternalSampleRate, PacketLossPercentage, SampleRate, Writer, decode_silk, encode_silk,
-    inspect_packet,
+    BitRate, Complexity, Container, EncodeOptions, Encoder, Error, Header, InternalSampleRate,
+    PacketLossPercentage, SampleRate, Writer, encode_silk, inspect_packet,
 };
-use silkr_sys::oracle::{dec_api::EncoderOptions, encoder::encode_stream};
+use silkr_sys::oracle::{
+    dec_api::{Encoder as SdkEncoder, EncoderOptions},
+    encoder::encode_stream,
+};
 
-#[path = "decoder_e2e/fixtures.rs"]
-#[expect(
-    dead_code,
-    reason = "encoder parity reuses only the shared PCM fixtures"
-)]
-mod fixtures;
+#[path = "encoder_e2e/capacity.rs"]
+mod capacity;
+#[path = "encoder_e2e/matrix.rs"]
+mod matrix;
+#[path = "support/pcm.rs"]
+mod pcm;
 
-use fixtures::{OUTPUT_RATES, Signal, pcm_input};
+use pcm::{OUTPUT_RATES, Signal, pcm_input};
 
 fn sdk_encode(options: EncodeOptions, frames: usize, pcm: &[i16]) -> Vec<Vec<u8>> {
-    let config = sdk_config(options, frames);
-    let count = pcm.len() / (options.sample_rate.samples_per_frame() * frames);
-    encode_stream(core::iter::repeat_n(&config, count), pcm)
-        .unwrap_or_else(|status| panic!("{options:?}, {frames} frames, SDK status {status}"))
+    let mut encoder = SdkEncoder::new(sdk_config(options, frames)).unwrap();
+    let samples = options.sample_rate.samples_per_frame() * frames;
+    assert!(pcm.len().is_multiple_of(samples));
+    pcm.chunks_exact(samples)
+        .enumerate()
+        .map(|(index, input)| {
+            encoder.encode_packet(input).unwrap_or_else(|status| {
+                panic!("{options:?}, {frames} frames, packet {index}, SDK status {status}")
+            })
+        })
+        .collect()
 }
 
 fn sdk_config(options: EncodeOptions, frames: usize) -> EncoderOptions {
@@ -51,20 +60,35 @@ fn stream(rate: SampleRate, frames: usize, signals: &[Signal]) -> Vec<i16> {
         .collect()
 }
 
-fn compare(options: EncodeOptions, frames: usize, pcm: &[i16]) -> Vec<Vec<u8>> {
-    let expected = sdk_encode(options, frames, pcm);
+fn rust_encode(options: EncodeOptions, frames: usize, pcm: &[i16]) -> Vec<Vec<u8>> {
     let mut rust = Encoder::with_packet_frames(options, frames).unwrap();
     let samples = options.sample_rate.samples_per_frame() * frames;
-    for (index, (input, expected)) in pcm.chunks_exact(samples).zip(&expected).enumerate() {
-        let actual = rust.encode_packet(input).unwrap_or_else(|error| {
-            panic!("{options:?}, {frames} frames, packet {index}: {error}")
-        });
+    assert!(pcm.len().is_multiple_of(samples));
+    pcm.chunks_exact(samples)
+        .enumerate()
+        .map(|(index, input)| {
+            rust.encode_packet(input).unwrap_or_else(|error| {
+                panic!("{options:?}, {frames} frames, packet {index}: {error}")
+            })
+        })
+        .collect()
+}
+
+fn compare(options: EncodeOptions, frames: usize, pcm: &[i16]) -> Vec<Vec<u8>> {
+    let expected = sdk_encode(options, frames, pcm);
+    let actual = rust_encode(options, frames, pcm);
+    assert_packets(options, frames, &actual, &expected);
+    actual
+}
+
+fn assert_packets(options: EncodeOptions, frames: usize, actual: &[Vec<u8>], expected: &[Vec<u8>]) {
+    assert_eq!(actual.len(), expected.len(), "{options:?}, {frames} frames");
+    for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
         assert_eq!(
-            &actual, expected,
+            actual, expected,
             "{options:?}, {frames} frames, packet {index}"
         );
     }
-    expected
 }
 
 #[test]
@@ -221,39 +245,7 @@ fn dtx_and_redundancy_are_signaled_like_the_sdk() {
 }
 
 #[test]
-fn both_headers_and_padded_tail_match_sdk_packets_and_decode() {
-    let rate = SampleRate::Hz24000;
-    let pcm = stream(rate, 1, &[Signal::Tone, Signal::Tone, Signal::Noise]);
-    for samples in [
-        1,
-        rate.samples_per_frame(),
-        2 * rate.samples_per_frame() + 17,
-    ] {
-        let bytes: Vec<_> = pcm[..samples]
-            .iter()
-            .flat_map(|sample| sample.to_le_bytes())
-            .collect();
-        let mut padded = pcm[..samples].to_vec();
-        padded.resize(samples.next_multiple_of(rate.samples_per_frame()), 0);
-        for header in [Header::Standard, Header::Tencent] {
-            let options = EncodeOptions {
-                tencent_header: header == Header::Tencent,
-                ..EncodeOptions::default()
-            };
-            let mut expected = Writer::new(header);
-            for packet in sdk_encode(options, 1, &padded) {
-                expected.push(&packet).unwrap();
-            }
-            let actual = encode_silk(&bytes, options).unwrap();
-            assert_eq!(actual, expected.finish(), "{header:?}, {samples} samples");
-            assert_eq!(
-                decode_silk(&actual, DecodeOptions::default())
-                    .unwrap()
-                    .len(),
-                2 * padded.len()
-            );
-        }
-    }
+fn container_encoder_rejects_empty_pcm_and_incomplete_samples() {
     assert_eq!(
         encode_silk(&[], EncodeOptions::default()),
         Err(Error::EmptyPcm)

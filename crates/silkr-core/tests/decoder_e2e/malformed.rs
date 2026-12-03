@@ -5,8 +5,9 @@ use silkr_core::{
 use silkr_sys::oracle::entropy;
 
 use super::{
-    fixtures::{Signal, StreamConfig, encode, framed, random},
+    fixtures::{StreamConfig, encode, framed},
     packet_pcm,
+    pcm::{Signal, random},
 };
 
 #[test]

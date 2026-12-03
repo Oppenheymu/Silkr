@@ -9,7 +9,11 @@ mod fixtures;
 #[path = "decoder_e2e/malformed.rs"]
 mod malformed;
 
-use fixtures::{INTERNAL_RATES, OUTPUT_RATES, Signal, StreamConfig, encode, framed, pcm_input};
+#[path = "support/pcm.rs"]
+mod pcm;
+
+use fixtures::{INTERNAL_RATES, StreamConfig, encode, framed};
+use pcm::{OUTPUT_RATES, Signal, pcm_input};
 
 fn assert_pcm(actual: &[i16], expected: &[i16], context: impl core::fmt::Debug) {
     assert_eq!(actual.len(), expected.len(), "{context:?}");
