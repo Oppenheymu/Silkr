@@ -10,6 +10,7 @@ pub mod lpc_dec;
 pub mod lpc_enc;
 pub mod nlsf_enc;
 pub mod pitch_enc;
+pub mod pred_enc;
 pub mod resampler;
 pub mod tables;
 
