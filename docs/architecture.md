@@ -17,12 +17,10 @@ Keep this guide within 60 lines and record the active migration sequence in
 
 ## Rust modules
 
-Place arithmetic in `fixed`, ROM in `tables`, and shared processing in `dsp`.
-Keep stage state in its owning module. Aim for fewer than 300 lines per Rust
-file. Use module-private helpers or `pub(crate)` for cross-module callers.
-Reserve crate-root exports for the public codec and container API.
-
-The `resampler` owns filter delays and processes caller-supplied PCM buffers.
+Place arithmetic in `fixed`, ROM in `tables`, and shared DSP in `dsp`. Keep
+state with its stage, limit Rust files to about 300 lines, and use private or
+`pub(crate)` helpers. Reserve crate-root exports for the codec and container API.
+The `resampler` processes caller-supplied PCM and retains the filter delays.
 
 `codec/define` centralizes shared codec limits. `codec/state` describes the
 quantized frame parameters and decoded metadata. `entropy` owns per-packet
@@ -36,6 +34,8 @@ Encoder LPC analysis selects interpolation by residual energy and shares NLSF
 codebook selection, stabilization, and interpolation with decoding.
 `dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
 Pitch search shares contour ROM with reconstruction and updates LTP correlation.
+`encoder/vad` retains band energy and noise history. `encoder/bandwidth` retains
+filter, detector, and bitrate history. Codec control applies rate changes and resets LP.
 `encoder/pred` takes the pitch residual and lags, PCM history, and shaping gains.
 It returns quantized LTP and LPC controls, scaled residual energies, and processed
 gains. The caller retains NLSF, LTP scale, and gain index history across frames.

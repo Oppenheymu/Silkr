@@ -10,8 +10,7 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
 - `fixed` ports wrapping and saturating arithmetic, shifts, multiply-accumulates,
   and integer division. Its integration tests compare with the SDK macro oracle.
 - `tables` ports the SDK's gain, LTP, pitch-lag, pulse, sign, type-offset, and
-  miscellaneous tables, including all four NLSF codebooks. The table oracle
-  compares the Rust values with the linked SDK data.
+  miscellaneous tables, including all four NLSF codebooks, with C oracle parity.
 - Session 01 `dsp` adds `lin2log`, `log2lin`, `sigm_Q15`, `sum_sqr_shift`,
   `inner_prod_aligned`, `array_maxabs`, `scale_copy_vector16`, `scale_vector`,
   `sort`, `biquad`, `biquad_alt`, `MA`, and `ana_filt_bank_1`.
@@ -57,15 +56,17 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
   `process_gains_FIX`, `residual_energy_FIX`, and `residual_energy16_FIX`.
   C parity covers both signal types, all LTP codebooks, and three bitrates per
   internal rate at each complexity, including packet history and interpolation.
+- Session 11 `encoder/vad` and `encoder/bandwidth` port `VAD`, `detect_SWB_input`,
+  `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, and `control_audio_bandwidth`.
+  Oracle parity covers VAD outputs and history, filter PCM, SWB and WB detection,
+  and rate decisions through both cutoff transitions in a 640-frame stream.
 - The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
 
 ## Staged module consumers
 
-Review dead-code expectations when wiring in the first production consumers.
-
 | Port | Planned consumers |
 | --- | --- |
-| `dsp::math`, `dsp::vector`, `dsp::filter` | 11 VAD and cutoff filters |
+| `encoder::vad` and `encoder::bandwidth` | 17 frame processing and codec control, 18 API input bandwidth detection |
 | `pitch::encode` | 17 frame processing runs the estimator and commits lag history |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
 | `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
@@ -80,7 +81,6 @@ The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 11 | `front_end` VAD, cutoff filters, and bandwidth detection | `VAD`, `detect_SWB_input`, `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, `control_audio_bandwidth` |
 | 13 | `encoder/shaping` prefilter and noise shaping | `prefilter_FIX`, `noise_shape_analysis_FIX` |
 | 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |
 | 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX` |
