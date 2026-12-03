@@ -1,13 +1,12 @@
 // Derived from SKP_Silk_LP_variable_cutoff.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::define::FRAME_DURATION_MS;
+use crate::codec::define::{FRAME_DURATION_MS, UNITY_Q16};
 use crate::dsp::filter::biquad_alt;
 use crate::fixed::{add32, smlawb, sub32};
 use crate::tables::misc::{TRANSITION_LP_A_Q28, TRANSITION_LP_B_Q28};
 
 const LAST_TAP: usize = TRANSITION_LP_B_Q28.len() - 1;
-const UNITY_Q16: i32 = 1 << 16;
 
 pub(super) const DOWN_FRAMES: i32 = (2560 / FRAME_DURATION_MS) as i32;
 pub(super) const UP_FRAMES: i32 = (5120 / FRAME_DURATION_MS) as i32;

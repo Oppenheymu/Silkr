@@ -3,9 +3,9 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::define::MAX_LPC_ORDER;
+use crate::codec::define::{MAX_LPC_ORDER, UNITY_Q16};
 use crate::fixed::{abs32, add32, rshift_round32, rshift_round64, sat16, smull, sub32};
-use crate::lpc::bandwidth::{UNITY_Q16, expand_i32, expand_q12};
+use crate::lpc::bandwidth::{expand_i32, expand_q12};
 use crate::lpc::pred_gain::inverse_pred_gain_q12;
 use crate::tables::lsf_cos::LSF_COS_Q12;
 

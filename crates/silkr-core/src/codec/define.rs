@@ -9,6 +9,7 @@ pub const MAX_FRAMES_PER_PACKET: usize = 5;
 pub const MAX_PACKET_BYTES: usize = 1024;
 
 pub(crate) const MAX_FRAME_LENGTH: usize = frame_length(InternalSampleRate::Hz24000);
+pub(crate) const UNITY_Q16: i32 = 1 << 16;
 pub(crate) const NB_SUBFR: usize = 4;
 pub(crate) const LTP_ORDER: usize = 5;
 pub(crate) const MIN_LPC_ORDER: usize = 10;
@@ -27,6 +28,7 @@ pub(crate) const PLC_ATTENUATION_STEPS: usize = 2;
 pub(crate) const CNG_BUF_MASK_MAX: usize = 255;
 pub(crate) const MIN_PITCH_LAG_MS: usize = 2;
 pub(crate) const MAX_PITCH_LAG_MS: usize = 18;
+pub(crate) const PITCH_WHITE_NOISE_FRACTION: f64 = 0.001;
 pub(crate) const NLSF_MSVQ_MAX_CB_STAGES: usize = 10;
 pub(crate) const SHELL_CODEC_FRAME_LENGTH: usize = 16;
 pub(crate) const MAX_NB_SHELL_BLOCKS: usize = MAX_FRAME_LENGTH / SHELL_CODEC_FRAME_LENGTH;

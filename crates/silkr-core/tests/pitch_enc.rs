@@ -27,11 +27,11 @@ mod tables {
 mod fixtures;
 
 use codec::{define::frame_length, state::SignalType};
+use dsp::sine_window::{Slope, apply};
 use encode::{
     Estimate, History, Settings,
     analysis::{Search, estimate, scaling_shift},
     find_pitch_lags,
-    sine_window::{Slope, apply},
 };
 use fixtures::{noise, pcm};
 use tables::pitch_est::{LAGS_STAGE2, LAGS_STAGE3, STAGE3_OFFSETS, STAGE3_RANGES, STAGE3_SIZES};

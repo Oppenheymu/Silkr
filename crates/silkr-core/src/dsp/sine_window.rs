@@ -1,10 +1,10 @@
-//! Half-sine tapers for pitch LPC analysis.
+//! Half-sine tapers for LPC analysis.
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
+use crate::codec::define::UNITY_Q16;
 use crate::fixed::smulwb;
-use crate::lpc::bandwidth::UNITY_Q16;
 
 const FREQUENCIES_Q16: [i32; 27] = [
     12111, 9804, 8235, 7100, 6239, 5565, 5022, 4575, 4202, 3885, 3612, 3375, 3167, 2984, 2820,

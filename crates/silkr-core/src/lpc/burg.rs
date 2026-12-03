@@ -3,8 +3,7 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use super::bandwidth::UNITY_Q16;
-use crate::codec::define::{MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, NB_SUBFR};
+use crate::codec::define::{MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, NB_SUBFR, UNITY_Q16};
 use crate::dsp::{
     math::divide_q,
     vector::{inner_prod_aligned, inner_prod16_aligned_64, sum_sqr_shift},

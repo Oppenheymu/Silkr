@@ -5,9 +5,9 @@
 
 use core::num::NonZeroI32;
 
-use super::bandwidth::{UNITY_Q16, expand_i32};
+use super::bandwidth::expand_i32;
 use super::nlsf::NLSF_RANGE_Q15;
-use crate::codec::define::MAX_LPC_ORDER;
+use crate::codec::define::{MAX_LPC_ORDER, UNITY_Q16};
 use crate::fixed::{abs32, add32, div32, lshift32, rshift_round32, smlaww, sub32};
 use crate::tables::lsf_cos::LSF_COS_Q12;
 

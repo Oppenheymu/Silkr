@@ -5,11 +5,11 @@
 
 #[path = "analysis.rs"]
 pub(super) mod analysis;
-#[path = "sine_window.rs"]
-pub(super) mod sine_window;
-
-use crate::codec::define::{MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, frame_length};
+use crate::codec::define::{
+    MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, PITCH_WHITE_NOISE_FRACTION, frame_length,
+};
 use crate::codec::state::SignalType;
+use crate::dsp::sine_window::{Slope, apply};
 use crate::dsp::{correlation::autocorr, filter::ma_prediction, math::divide_q};
 use crate::fixed::{fix_const, sat16, smlabb, smlawb};
 use crate::lpc::{
@@ -20,7 +20,6 @@ use crate::{Complexity, InternalSampleRate};
 
 pub(crate) use analysis::Estimate;
 use analysis::{Search, estimate};
-use sine_window::{Slope, apply};
 
 pub(crate) const LOOKAHEAD_MS: usize = 2;
 const MAX_LOOKAHEAD: usize = LOOKAHEAD_MS * InternalSampleRate::Hz24000.hz() as usize / 1000;
@@ -80,7 +79,11 @@ pub(crate) fn find_pitch_lags(
     let mut correlations = [0; MAX_LPC_ORDER + 1];
     let correlations = &mut correlations[..=order];
     autocorr(window, correlations);
-    correlations[0] = smlawb(correlations[0], correlations[0], fix_const(0.001, 16));
+    correlations[0] = smlawb(
+        correlations[0],
+        correlations[0],
+        fix_const(PITCH_WHITE_NOISE_FRACTION, 16),
+    );
     let mut reflections = [0; MAX_LPC_ORDER];
     let reflections = &mut reflections[..order];
     let energy = schur(correlations, reflections);

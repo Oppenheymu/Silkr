@@ -3,9 +3,8 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
+use crate::codec::define::UNITY_Q16;
 use crate::fixed::{add32, mul32, rshift_round32, smulww, sub32};
-
-pub(crate) const UNITY_Q16: i32 = 1 << 16;
 
 pub(crate) fn expand_q12(coefficients: &mut [i16], chirp_q16: i32) {
     let difference_q16 = sub32(chirp_q16, UNITY_Q16);
