@@ -285,7 +285,6 @@ dependencies = [
  "napi-build",
  "napi-derive",
  "silkr-core",
- "silkr-sys",
 ]
 
 [[package]]
@@ -293,7 +292,6 @@ name = "silkr-sys"
 version = "0.1.1"
 dependencies = [
  "cc",
- "silkr-core",
 ]
 
 [[package]]

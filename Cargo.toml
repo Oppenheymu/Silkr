@@ -10,4 +10,3 @@ repository = "https://github.com/Oppenheymu/Silkr.git"
 
 [workspace.dependencies]
 silkr-core = { path = "crates/silkr-core" }
-silkr-sys = { path = "crates/silkr-sys" }

@@ -21,8 +21,23 @@ enum Operation {
 impl Operation {
     fn run(&self, bytes: &[u8]) -> CodecResult<Vec<u8>> {
         match self {
-            Self::Encode(options) => silkr_sys::encode(bytes, *options),
-            Self::Decode(options) => silkr_sys::decode(bytes, *options),
+            Self::Encode(options) => {
+                // Node requires one full frame before allowing a padded tail.
+                if !bytes.is_empty()
+                    && bytes.len().is_multiple_of(2)
+                    && bytes.len() < options.sample_rate.samples_per_frame() * 2
+                {
+                    return Err(silkr_core::Error::PcmTooShort);
+                }
+                silkr_core::encode_silk(bytes, *options).map_err(|error| match error {
+                    silkr_core::Error::Codec { status, .. } => silkr_core::Error::Codec {
+                        operation: "encoding",
+                        status,
+                    },
+                    error => error,
+                })
+            }
+            Self::Decode(options) => silkr_core::decode_silk(bytes, *options),
         }
     }
 }
@@ -83,7 +98,7 @@ pub fn encode_sync(
 ) -> Result<Buffer> {
     let options = codec_result(env, options.unwrap_or_default().try_into())?;
     let input = input_view(env, &input, offset, length)?;
-    codec_result(env, silkr_sys::encode(input, options)).map(Buffer::from)
+    codec_result(env, Operation::Encode(options).run(input)).map(Buffer::from)
 }
 
 /// Decodes SILK into signed 16-bit little-endian mono PCM on a libuv worker.
@@ -114,14 +129,17 @@ pub fn decode_sync(
 ) -> Result<Buffer> {
     let options = codec_result(env, options.unwrap_or_default().try_into())?;
     let input = input_view(env, &input, offset, length)?;
-    codec_result(env, silkr_sys::decode(input, options)).map(Buffer::from)
+    codec_result(env, Operation::Decode(options).run(input)).map(Buffer::from)
 }
 
 /// Returns the duration of a SILK v3 file in milliseconds.
 #[napi(ts_args_type = "silk: Uint8Array")]
 pub fn get_duration(env: Env, offset: f64, length: f64, input: ArrayBuffer<'_>) -> Result<f64> {
     let input = input_view(env, &input, offset, length)?;
-    codec_result(env, silkr_sys::get_duration(input)).map(|duration| duration as f64)
+    let duration = silkr_core::get_duration(input, |packet| {
+        Ok(silkr_core::inspect_packet(packet)?.frames().len())
+    });
+    codec_result(env, duration).map(|duration| duration as f64)
 }
 
 fn input_view(env: Env, input: &[u8], offset: f64, length: f64) -> Result<&[u8]> {

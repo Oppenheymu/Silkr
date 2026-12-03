@@ -1,10 +1,14 @@
 use std::f64::consts::TAU;
 
 use silkr_core::{
-    BitRate, Container, Header, MAX_PACKET_BYTES, PacketLossPercentage, STANDARD_HEADER,
-    SampleRate, TENCENT_HEADER, Writer,
+    BitRate, Container, DecodeOptions, EncodeOptions, Encoder, Error, Header, PacketLossPercentage,
+    STANDARD_HEADER, SampleRate, TENCENT_HEADER, Writer, decode_silk as decode,
+    encode_silk as encode, inspect_packet,
 };
-use silkr_sys::{DecodeOptions, EncodeOptions, Encoder, Error, decode, encode, get_duration};
+
+fn get_duration(silk: &[u8]) -> Result<u64, Error> {
+    silkr_core::get_duration(silk, |packet| Ok(inspect_packet(packet)?.frames().len()))
+}
 
 fn tone(rate: SampleRate, frames: usize) -> Vec<u8> {
     (0..rate.samples_per_frame() * frames)
@@ -133,11 +137,10 @@ fn duration_counts_every_frame_in_real_multi_frame_packets() {
             .iter()
             .map(|&bytes| i16::from_le_bytes(bytes))
             .collect();
-        let mut encoder = Encoder::new(EncodeOptions::default(), count).unwrap();
-        let mut payload = [0; MAX_PACKET_BYTES];
-        let length = encoder.encode_packet(&pcm, &mut payload).unwrap();
+        let mut encoder = Encoder::with_packet_frames(EncodeOptions::default(), count).unwrap();
+        let payload = encoder.encode_packet(&pcm).unwrap();
         let mut writer = Writer::new(Header::Standard);
-        writer.push(&payload[..length]).unwrap();
+        writer.push(&payload).unwrap();
         let silk = writer.finish();
 
         assert!(silk.starts_with(STANDARD_HEADER));
@@ -185,7 +188,8 @@ fn invalid_pcm_and_silk_return_structured_errors() {
     let options = EncodeOptions::default();
     assert_eq!(encode(&[], options), Err(Error::EmptyPcm));
     assert_eq!(encode(&[0, 0, 0], options), Err(Error::IncompleteSample));
-    assert_eq!(encode(&[0, 0], options), Err(Error::PcmTooShort));
+    let short = encode(&[0, 0], options).unwrap();
+    assert_eq!(get_duration(&short), Ok(20));
 
     let silk = encode(&tone(SampleRate::Hz24000, 4), options).unwrap();
     let offset = TENCENT_HEADER.len();

@@ -5,12 +5,10 @@
 
 enum {
     SILKR_OUT_OF_MEMORY = -100,
-    SILKR_MAX_PACKET_BYTES = 1024,
-    SILKR_MAX_FRAME_SAMPLES = 960
+    SILKR_MAX_PACKET_BYTES = 1024
 };
 
 _Static_assert(SILKR_MAX_PACKET_BYTES == MAX_ARITHM_BYTES, "packet size");
-_Static_assert(SILKR_MAX_FRAME_SAMPLES == MAX_API_FS_KHZ * FRAME_LENGTH_MS, "frame size");
 
 typedef struct {
     SKP_Silk_encoder_state_FIX state;
@@ -61,28 +59,6 @@ int silkr_decoder_create(void **result) {
     }
     *result = decoder;
     return 0;
-}
-
-int silkr_decoder_frame(void *state, int rate, const SKP_uint8 *packet, int length,
-                        SKP_int16 *output, int *written, int *more) {
-    SKP_SILK_SDK_DecControlStruct control = {0};
-    control.API_sampleRate = rate;
-    SKP_int16 samples = SILKR_MAX_FRAME_SAMPLES;
-    int status = SKP_Silk_SDK_Decode(state, &control, length == 0, packet, length,
-                                    output, &samples);
-    if (status != 0) {
-        SKP_Silk_SDK_InitDecoder(state);
-        return status;
-    }
-    *written = samples;
-    *more = control.moreInternalDecoderFrames;
-    return 0;
-}
-
-int silkr_packet_frames(const SKP_uint8 *packet, int length) {
-    SKP_Silk_TOC_struct toc = {0};
-    SKP_Silk_SDK_get_TOC(packet, length, &toc);
-    return toc.corrupt ? 0 : toc.framesInPacket;
 }
 
 void silkr_state_free(void *state) {

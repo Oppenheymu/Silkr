@@ -1,6 +1,6 @@
 [package]
 name = "silkr-sys"
-description = "Native Skype SILK SDK engine for Silkr"
+description = "Skype SILK SDK reference oracle for Silkr differential tests"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,16 +8,7 @@ repository.workspace = true
 publish = false
 
 [features]
-default = ["engine"]
-engine = ["dep:silkr-core"]
 oracle = []
-
-[dependencies]
-silkr-core = { workspace = true, optional = true }
 
 [build-dependencies]
 cc = "1.2"
-
-[[test]]
-name = "codec"
-required-features = ["engine"]
