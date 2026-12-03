@@ -5,13 +5,29 @@
 
 pub(crate) mod prediction;
 
+use crate::InternalSampleRate;
+use crate::codec::define::{MAX_LPC_ORDER, MIN_LPC_ORDER, SIGNAL_TYPE_COUNT};
 use crate::dsp::sort::insertion_sort_increasing_all_values;
 use crate::fixed::{add32, limit32, mul32, rshift_round32, sub32};
-use crate::tables::nlsf::Codebook;
+use crate::tables::nlsf::{CB0_10, CB0_16, CB1_10, CB1_16, Codebook};
 
 const MAX_STABILIZE_PASSES: usize = 20;
 pub(super) const NLSF_RANGE_Q15: i32 = 1 << 15;
 pub(super) const NO_INTERPOLATION_Q2: usize = 4;
+
+pub(crate) enum NlsfCodebooks {
+    Narrow([&'static Codebook<MIN_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
+    Wide([&'static Codebook<MAX_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
+}
+
+impl NlsfCodebooks {
+    pub(crate) fn for_rate(rate: InternalSampleRate) -> Self {
+        match rate {
+            InternalSampleRate::Hz8000 => Self::Narrow([&CB0_10, &CB1_10]),
+            _ => Self::Wide([&CB0_16, &CB1_16]),
+        }
+    }
+}
 
 pub(crate) fn decode<const ORDER: usize>(
     codebook: &Codebook<ORDER>,

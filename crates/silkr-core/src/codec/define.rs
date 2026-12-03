@@ -36,3 +36,10 @@ pub(crate) const MAX_PULSES: usize = 18;
 pub(crate) const fn frame_length(rate: InternalSampleRate) -> usize {
     rate.hz() as usize * FRAME_DURATION_MS as usize / 1000
 }
+
+pub(crate) const fn lpc_order(rate: InternalSampleRate) -> usize {
+    match rate {
+        InternalSampleRate::Hz8000 => MIN_LPC_ORDER,
+        _ => MAX_LPC_ORDER,
+    }
+}

@@ -5,17 +5,10 @@
 
 use crate::InternalSampleRate;
 use crate::codec::{define::*, state::SignalType};
-use crate::tables::{
-    misc,
-    nlsf::{CB0_10, CB0_16, CB1_10, CB1_16, Codebook},
-};
+pub(crate) use crate::lpc::nlsf::NlsfCodebooks;
+use crate::tables::misc;
 
 const RESET_PITCH_LAG: i32 = 100;
-
-pub(crate) enum NlsfCodebooks {
-    Narrow([&'static Codebook<MIN_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
-    Wide([&'static Codebook<MAX_LPC_ORDER>; SIGNAL_TYPE_COUNT]),
-}
 
 #[derive(Clone)]
 pub(crate) struct DecoderState {
@@ -147,19 +140,11 @@ impl DecoderState {
     }
 
     pub(crate) fn lpc_order(&self) -> usize {
-        if self.rate == InternalSampleRate::Hz8000 {
-            MIN_LPC_ORDER
-        } else {
-            MAX_LPC_ORDER
-        }
+        lpc_order(self.rate)
     }
 
     pub(crate) fn nlsf_codebooks(&self) -> NlsfCodebooks {
-        if self.rate == InternalSampleRate::Hz8000 {
-            NlsfCodebooks::Narrow([&CB0_10, &CB1_10])
-        } else {
-            NlsfCodebooks::Wide([&CB0_16, &CB1_16])
-        }
+        NlsfCodebooks::for_rate(self.rate)
     }
 
     pub(crate) fn high_pass_coefficients(

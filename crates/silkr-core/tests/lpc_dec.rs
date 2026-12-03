@@ -18,6 +18,7 @@ mod dsp;
 mod lpc {
     pub(crate) mod bandwidth;
     pub(crate) mod gain;
+    #[expect(dead_code, reason = "the LPC oracle selects codebooks directly")]
     pub(crate) mod nlsf;
     pub(crate) mod pred_gain;
     pub(crate) mod synthesis;
