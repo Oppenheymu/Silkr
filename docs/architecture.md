@@ -32,12 +32,13 @@ owns reconstruction and state carried between packets.
 
 `lpc` owns Burg and Schur analysis, reflection conversion, both directions of
 LPC and NLSF conversion, and synthesis with caller-owned Q14 history.
-Encoder LPC analysis selects interpolation by residual energy. NLSF
-quantization shares codebooks, stabilization, and interpolation with decoding.
+Encoder LPC analysis selects interpolation by residual energy and shares NLSF
+codebook selection, stabilization, and interpolation with decoding.
 `dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
-Pitch search and reconstruction share contour ROM in `tables`. The encoder
-applies the LPC window, filters the residual, and searches at 4 kHz, 8 kHz, and the input rate.
-The pitch step updates LTP correlation. The frame encoder commits the last lag.
+Pitch search shares contour ROM with reconstruction and updates LTP correlation.
+`encoder/pred` takes the pitch residual and lags, PCM history, and shaping gains.
+It returns quantized LTP and LPC controls, scaled residual energies, and processed
+gains. The caller retains NLSF, LTP scale, and gain index history across frames.
 
 `Decoder` processes one borrowed packet at a time with packet-local entropy
 state and persistent synthesis, PLC, CNG, high-pass, and resampler history.
@@ -53,8 +54,7 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. DSP tests compare private stages
-by path with fixed-seed inputs and boundary cases. `decoder_e2e` compares the
-public decoder with SDK frame and packet decoding of real SDK-encoded audio,
-including packet flags, LBRR bytes, malformed input, and rate changes. The
-core-only WebAssembly check exercises the graph without the native reference.
+Keep parity tests under `silkr-core/tests`. DSP tests import private stages by
+path and compare fixed-seed and boundary inputs. `decoder_e2e` uses SDK-encoded
+audio, including packet flags, LBRR, malformed input, and rate changes.
+The core-only WebAssembly check exercises the graph without the native reference.

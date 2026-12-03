@@ -49,11 +49,15 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
   `NLSF_VQ_rate_distortion_FIX`, `NLSF_MSVQ_encode_FIX`, `process_NLSFs_FIX`,
   `find_LPC_FIX`, and `VQ_nearest_neighbor_FIX`. Oracle parity covers all four
   rates, survivor limits 2, 4, and 16, and optional interpolation.
-- Session 09 pitch ports `pitch_est_tables`, `apply_sine_window`,
+- Session 09 ports `pitch_est_tables`, `apply_sine_window`,
   `pitch_analysis_core`, and `find_pitch_lags_FIX`. Oracle parity covers all
   rates and complexities, pitch decisions and history, LPC gain, and residuals.
-- `SKP_Silk_div_oabi.c` defines the unused ARM OABI wrapper `SKP_DIV32_arm`.
-  Rust uses `fixed::div32` for signed division by a nonzero divisor.
+- Session 10 `encoder/pred` ports `find_LTP_FIX`, `LTP_analysis_filter_FIX`,
+  `LTP_scale_ctrl_FIX`, `quant_LTP_gains_FIX`, `find_pred_coefs_FIX`,
+  `process_gains_FIX`, `residual_energy_FIX`, and `residual_energy16_FIX`.
+  C parity covers both signal types, all LTP codebooks, and three bitrates per
+  internal rate at each complexity, including packet history and interpolation.
+- The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
 
 ## Staged module consumers
 
@@ -61,17 +65,13 @@ Review dead-code expectations when wiring in the first production consumers.
 
 | Port | Planned consumers |
 | --- | --- |
-| `math`, `vector` | 09 predictor analysis, 10 VAD and cutoff filters |
-| `filter` | 09 LPC residual, 10 VAD and cutoff filters |
-| `pitch::encode` | 09 predictor analysis consumes pitch lags and residuals, 17 frame processing runs the estimator and commits lag history |
+| `dsp::math`, `dsp::vector`, `dsp::filter` | 11 VAD and cutoff filters |
+| `pitch::encode` | 17 frame processing runs the estimator and commits lag history |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
 | `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
-| `lpc::bandwidth`, `lpc::pred_gain` | 09 LPC prediction, 13 noise shaping |
-| `dsp::correlation`, `dsp::linear_solver` | 09 LTP correlation and LDL, 13 warped autocorrelation |
-| `lpc::burg`, `lpc::a2nlsf` | 09 predictor analysis via `lpc::find` |
-| `lpc::reflection` | 13 shaping Q16 Schur and step-up |
-| `lpc::find`, `lpc::nlsf_quantize`, `lpc::vq` | 09 predictor analysis and LTP gain quantization |
-| `lpc::gain` | 13 encoder gain processing, 17 LBRR gain reconstruction |
+| `lpc::bandwidth`, `lpc::pred_gain`, `lpc::reflection`, `dsp::correlation` | 13 noise shaping |
+| `encoder::pred` and its LPC and LDL dependencies | 17 frame processing runs prediction and gain processing after pitch and noise shaping |
+| `lpc::gain` | 17 LBRR gain reconstruction |
 | `decoder::lbrr` | 17 encoder frame and packet-size changes |
 
 ## Remaining sessions
@@ -80,9 +80,8 @@ The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 09 | `predictor` LTP, spectral prediction, and residual energy | `find_LTP_FIX`, `find_pred_coefs_FIX`, `LTP_analysis_filter_FIX`, `LTP_scale_ctrl_FIX`, `quant_LTP_gains_FIX`, `residual_energy_FIX`, `residual_energy16_FIX` |
-| 10 | `front_end` VAD, cutoff filters, and bandwidth detection | `VAD`, `detect_SWB_input`, `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, `control_audio_bandwidth` |
-| 13 | `encoder/shaping` prefilter, gain control, and noise shaping | `prefilter_FIX`, `process_gains_FIX`, `noise_shape_analysis_FIX` |
+| 11 | `front_end` VAD, cutoff filters, and bandwidth detection | `VAD`, `detect_SWB_input`, `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, `control_audio_bandwidth` |
+| 13 | `encoder/shaping` prefilter and noise shaping | `prefilter_FIX`, `noise_shape_analysis_FIX` |
 | 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |
 | 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX` |
 | 17 | Node decoder backend switch | Integrate the Rust decoder with the Node entry points |

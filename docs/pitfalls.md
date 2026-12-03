@@ -50,11 +50,11 @@ Keep this list within 60 lines and verify operations against the C source.
 - Stage 3 anchors contour offsets at the clipped search start, removes old
   energy before saturating the new term, and shifts each subframe sum by two
   before combining. The first sine-window recurrence adds one in Q16.
-- Decode subframe gains with the packet's absolute or delta index mode. The
-  SDK caps the logarithm used for gain reconstruction and carries the full
-  accumulated index forward across conditional frames.
+- Carry the full gain index across conditional frames. The gain reconstructor
+  caps its logarithm. Gain limiting keeps each residual energy's signed Q.
+- LTP scales the LDL-loaded matrix and smooths using the correlation shift.
+  Update scale history for every voiced frame and use loss thresholds on packet starts.
 - Only voiced subframes advance the LTP position. Rewhitening checks span and order.
-- Rate changes clear the maximum-frame PCM prefix and LPC delay prefix and
-  restart output resampling. PLC and CNG reset rate-dependent state on use.
-- After reset, PLC skips taps beyond the LTP allocation when the lag is smaller
-  than half the tap count. The oracle rejects that SDK case.
+- Rate changes clear PCM and LPC history prefixes and restart output resampling.
+  PLC and CNG reset on use. After reset, PLC skips taps past the LTP allocation
+  when the lag is smaller than half the tap count.
