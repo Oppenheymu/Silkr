@@ -13,6 +13,7 @@ pub mod pitch_enc;
 pub mod pred_enc;
 pub mod resampler;
 pub mod tables;
+pub mod vad_bw;
 
 use core::ffi::{CStr, c_char};
 
