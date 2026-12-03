@@ -92,13 +92,12 @@ pub(crate) fn modified_burg(
                 reflect(coefficients[k], coefficients[opposite], reflection_q31);
         }
         coefficients[stage] = reflection_q31 >> (31 - COEFFICIENT_Q);
-        for k in 0..=stage + 1 {
-            let opposite = stage + 1 - k;
-            (forward.filtered[k], backward.filtered[opposite]) = reflect(
-                forward.filtered[k],
-                backward.filtered[opposite],
-                reflection_q31,
-            );
+        for (forward_value, backward_value) in forward.filtered[..=stage + 1]
+            .iter_mut()
+            .zip(backward.filtered[..=stage + 1].iter_mut().rev())
+        {
+            (*forward_value, *backward_value) =
+                reflect(*forward_value, *backward_value, reflection_q31);
         }
     }
 
@@ -159,8 +158,8 @@ impl BurgSide {
                 error = smlawb(error, coefficient, previous);
             }
             let scaled_error = lshift32(error.wrapping_neg(), (MAX_SHIFT - shift) as u32);
-            for k in 0..=stage {
-                self.filtered[k] = smlawb(self.filtered[k], scaled_error, edge(stage - k));
+            for (k, value) in self.filtered[..=stage].iter_mut().enumerate() {
+                *value = smlawb(*value, scaled_error, edge(stage - k));
             }
         } else {
             let sample = lshift32(edge(stage), (-shift) as u32).wrapping_neg();
@@ -174,10 +173,9 @@ impl BurgSide {
                     rshift_round32(coefficient, (COEFFICIENT_Q - 17) as u32),
                 );
             }
-            for k in 0..=stage {
+            for (k, value) in self.filtered[..=stage].iter_mut().enumerate() {
                 let scaled_sample = lshift32(edge(stage - k), (-shift - 1) as u32);
-                self.filtered[k] =
-                    smlaww(self.filtered[k], error_q17.wrapping_neg(), scaled_sample);
+                *value = smlaww(*value, error_q17.wrapping_neg(), scaled_sample);
             }
         }
     }
