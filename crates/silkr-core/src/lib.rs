@@ -14,7 +14,7 @@ mod decoder;
 mod dsp;
 #[expect(
     dead_code,
-    reason = "staged encoder prediction consumers are tracked in docs/migration-status.md"
+    reason = "staged encoder consumers are tracked in docs/migration-status.md"
 )]
 mod encoder;
 #[expect(
