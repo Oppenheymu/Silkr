@@ -3,3 +3,5 @@
 crates/silkr-oracle/vendor/** linguist-vendored
 crates/silkr-oracle/src/*.c linguist-vendored
 crates/silkr-oracle/src/*.h linguist-vendored
+crates/silkr-napi/lib/** linguist-detectable=false
+
