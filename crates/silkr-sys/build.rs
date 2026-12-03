@@ -52,6 +52,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_pitch_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_pred_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
+        println!("cargo:rerun-if-changed=src/oracle_shaping.c");
         println!("cargo:rerun-if-changed=src/oracle_tables.c");
         println!("cargo:rerun-if-changed=src/oracle_vad_bw.c");
         build.files([
@@ -67,6 +68,7 @@ fn main() -> io::Result<()> {
             "src/oracle_pitch_enc.c",
             "src/oracle_pred_enc.c",
             "src/oracle_resampler.c",
+            "src/oracle_shaping.c",
             "src/oracle_tables.c",
             "src/oracle_vad_bw.c",
         ]);

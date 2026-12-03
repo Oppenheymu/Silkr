@@ -12,6 +12,7 @@ pub mod nlsf_enc;
 pub mod pitch_enc;
 pub mod pred_enc;
 pub mod resampler;
+pub mod shaping;
 pub mod tables;
 pub mod vad_bw;
 
