@@ -32,6 +32,7 @@ impl EncoderState {
             .lbrr_gain_increase
             .map(|_| ParameterEncoder::new(control.rate, &mut redundant_payload));
         let final_terminator = self.redundancy.terminator();
+        let mut suffix_len = 0;
         let mut activity_q8 = 0;
         let mut previous_bytes = 0;
 
@@ -93,12 +94,17 @@ impl EncoderState {
                 .map_err(|_| range_error())?;
             let mut bytes = main.byte_length().map_err(|_| range_error())?;
             if last {
-                bytes += self.redundancy.suffix(terminator).len();
                 if bytes > MAX_PACKET_BYTES {
                     return Err(Error::Codec {
                         operation: "encode packet",
                         status: -4,
                     });
+                }
+                // The SDK keeps the encoded terminator even if the LBRR bytes do not fit.
+                let candidate_len = self.redundancy.suffix(terminator).len();
+                if candidate_len <= MAX_PACKET_BYTES - bytes {
+                    suffix_len = candidate_len;
+                    bytes += suffix_len;
                 }
             }
             let channel_ms = 8000 * (bytes as i32 - previous_bytes) / control.target_bps;
@@ -108,8 +114,8 @@ impl EncoderState {
         }
 
         let written = main.finish().map_err(|_| range_error())?;
-        let suffix = self.redundancy.suffix(final_terminator);
-        let length = written + suffix.len();
+        let suffix = &self.redundancy.suffix(final_terminator)[..suffix_len];
+        let length = written + suffix_len;
         payload[written..length].copy_from_slice(suffix);
         let redundant_bytes = redundant.and_then(|coder| coder.finish().ok()).unwrap_or(0);
         self.redundancy
