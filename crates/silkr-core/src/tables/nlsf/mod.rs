@@ -8,13 +8,13 @@ mod cb0_16;
 mod cb1_10;
 mod cb1_16;
 
-pub use cb0_10::CB0_10;
-pub use cb0_16::CB0_16;
-pub use cb1_10::CB1_10;
-pub use cb1_16::CB1_16;
+pub(crate) use cb0_10::CB0_10;
+pub(crate) use cb0_16::CB0_16;
+pub(crate) use cb1_10::CB1_10;
+pub(crate) use cb1_16::CB1_16;
 
 /// A multistage codebook with vectors of a fixed LPC order.
-pub struct Codebook<const ORDER: usize> {
+pub(crate) struct Codebook<const ORDER: usize> {
     vectors_q15: &'static [i16],
     rates_q5: &'static [i16],
     cdf: &'static [u16],
@@ -23,18 +23,18 @@ pub struct Codebook<const ORDER: usize> {
 }
 
 impl<const ORDER: usize> Codebook<ORDER> {
-    pub fn stage_count(&self) -> usize {
+    pub(crate) fn stage_count(&self) -> usize {
         self.stages.len()
     }
 
     /// Returns the minimum spacing for each pair of adjacent frequencies,
     /// including the distances to the ends of the frequency range.
-    pub fn min_delta_q15(&self) -> &'static [i32] {
+    pub(crate) fn min_delta_q15(&self) -> &'static [i32] {
         self.min_delta_q15
     }
 
     /// Returns the stage at the given zero-based index.
-    pub fn stage(&self, index: usize) -> Option<Stage<ORDER>> {
+    pub(crate) fn stage(&self, index: usize) -> Option<Stage<ORDER>> {
         let stage = self.stages.get(index)?;
         let vector_end = stage.vector_start + stage.vector_count;
         let cdf_end = stage.cdf_start + stage.vector_count + 1;
@@ -49,11 +49,11 @@ impl<const ORDER: usize> Codebook<ORDER> {
 }
 
 /// The vectors, rate estimates, and probability model for one NLSF stage.
-pub struct Stage<const ORDER: usize> {
-    pub vectors_q15: &'static [[i16; ORDER]],
-    pub rates_q5: &'static [i16],
-    pub cdf: &'static [u16],
-    pub middle_index: usize,
+pub(crate) struct Stage<const ORDER: usize> {
+    pub(crate) vectors_q15: &'static [[i16; ORDER]],
+    pub(crate) rates_q5: &'static [i16],
+    pub(crate) cdf: &'static [u16],
+    pub(crate) middle_index: usize,
 }
 
 struct StageLayout {

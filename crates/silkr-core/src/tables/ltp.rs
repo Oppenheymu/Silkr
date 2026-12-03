@@ -5,9 +5,9 @@
 
 use crate::codec::define::LTP_ORDER;
 
-pub static LTP_PER_INDEX_CDF: [u16; 4] = [0, 20992, 40788, 65535];
+pub(crate) static LTP_PER_INDEX_CDF: [u16; 4] = [0, 20992, 40788, 65535];
 
-pub const LTP_PER_INDEX_CDF_OFFSET: i32 = 1;
+pub(crate) const LTP_PER_INDEX_CDF_OFFSET: i32 = 1;
 
 static LTP_GAIN_CDF_0: [u16; 11] = [
     0, 49380, 54463, 56494, 58437, 60101, 61683, 62985, 64066, 64823, 65535,
@@ -25,9 +25,9 @@ static LTP_GAIN_CDF_2: [u16; 41] = [
     65535,
 ];
 
-pub static LTP_GAIN_CDF_OFFSETS: [i32; 3] = [1, 3, 10];
+pub(crate) static LTP_GAIN_CDF_OFFSETS: [i32; 3] = [1, 3, 10];
 
-pub const LTP_GAIN_MIDDLE_AVG_RD_Q14: i32 = 11010;
+pub(crate) const LTP_GAIN_MIDDLE_AVG_RD_Q14: i32 = 11010;
 
 static LTP_GAIN_BITS_Q6_0: [i16; 10] = [26, 236, 321, 325, 339, 344, 362, 379, 412, 418];
 
@@ -121,13 +121,11 @@ static LTP_GAIN_VQ_2_Q14: [[i16; LTP_ORDER]; 40] = [
     [518, -66, 1718, 415, 11435],
 ];
 
-pub static LTP_VQ_SIZES: [i32; 3] = [10, 20, 40];
-
-pub static GAIN_CDFS: [&[u16]; 3] = [&LTP_GAIN_CDF_0, &LTP_GAIN_CDF_1, &LTP_GAIN_CDF_2];
-pub static GAIN_RATES_Q6: [&[i16]; 3] = [
+pub(crate) static GAIN_CDFS: [&[u16]; 3] = [&LTP_GAIN_CDF_0, &LTP_GAIN_CDF_1, &LTP_GAIN_CDF_2];
+pub(crate) static GAIN_RATES_Q6: [&[i16]; 3] = [
     &LTP_GAIN_BITS_Q6_0,
     &LTP_GAIN_BITS_Q6_1,
     &LTP_GAIN_BITS_Q6_2,
 ];
-pub static GAIN_VECTORS_Q14: [&[[i16; LTP_ORDER]]; 3] =
+pub(crate) static GAIN_VECTORS_Q14: [&[[i16; LTP_ORDER]]; 3] =
     [&LTP_GAIN_VQ_0_Q14, &LTP_GAIN_VQ_1_Q14, &LTP_GAIN_VQ_2_Q14];

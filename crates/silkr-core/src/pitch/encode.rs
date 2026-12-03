@@ -128,3 +128,7 @@ pub(crate) fn find_pitch_lags(
     history.correlation_q15 = result.correlation_q15;
     (result, prediction_gain_q16)
 }
+
+#[cfg(test)]
+#[path = "../../tests/internal/pitch_enc.rs"]
+mod tests;

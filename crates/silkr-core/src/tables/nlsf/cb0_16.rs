@@ -281,7 +281,7 @@ static STAGES: [StageLayout; 10] = [
     StageLayout::new(200, 16, 209, 9),
 ];
 
-pub static CB0_16: Codebook<16> = Codebook {
+pub(crate) static CB0_16: Codebook<16> = Codebook {
     vectors_q15: &VECTORS_Q15,
     rates_q5: &RATES_Q5,
     cdf: &CDF,

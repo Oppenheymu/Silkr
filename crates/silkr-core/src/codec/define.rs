@@ -37,7 +37,11 @@ pub(crate) const N_RATE_LEVELS: usize = 10;
 pub(crate) const MAX_PULSES: usize = 18;
 
 pub(crate) const fn frame_length(rate: InternalSampleRate) -> usize {
-    rate.hz() as usize * FRAME_DURATION_MS as usize / 1000
+    samples_per_frame(rate.hz())
+}
+
+pub(crate) const fn samples_per_frame(rate_hz: u32) -> usize {
+    rate_hz as usize * FRAME_DURATION_MS as usize / 1000
 }
 
 pub(crate) const fn lpc_order(rate: InternalSampleRate) -> usize {

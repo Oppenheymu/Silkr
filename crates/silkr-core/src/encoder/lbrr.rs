@@ -127,3 +127,7 @@ impl Redundancy {
         (self.oldest + MAX_LBRR_DELAY - 1) % MAX_LBRR_DELAY
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/internal/lbrr.rs"]
+mod tests;

@@ -3,7 +3,7 @@
 // Derived from SKP_Silk_tables_gain.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-pub static GAIN_CDF: [[u16; 65]; 2] = [
+pub(crate) static GAIN_CDF: [[u16; 65]; 2] = [
     [
         0, 18, 45, 94, 181, 320, 519, 777, 1093, 1468, 1909, 2417, 2997, 3657, 4404, 5245, 6185,
         7228, 8384, 9664, 11069, 12596, 14244, 16022, 17937, 19979, 22121, 24345, 26646, 29021,
@@ -20,13 +20,13 @@ pub static GAIN_CDF: [[u16; 65]; 2] = [
     ],
 ];
 
-pub const GAIN_CDF_OFFSET: i32 = 32;
+pub(crate) const GAIN_CDF_OFFSET: i32 = 32;
 
-pub static DELTA_GAIN_CDF: [u16; 46] = [
+pub(crate) static DELTA_GAIN_CDF: [u16; 46] = [
     0, 2358, 3856, 7023, 15376, 53058, 59135, 61555, 62784, 63498, 63949, 64265, 64478, 64647,
     64783, 64894, 64986, 65052, 65113, 65169, 65213, 65252, 65284, 65314, 65338, 65359, 65377,
     65392, 65403, 65415, 65424, 65432, 65440, 65448, 65455, 65462, 65470, 65477, 65484, 65491,
     65499, 65506, 65513, 65521, 65528, 65535,
 ];
 
-pub const DELTA_GAIN_CDF_OFFSET: i32 = 5;
+pub(crate) const DELTA_GAIN_CDF_OFFSET: i32 = 5;

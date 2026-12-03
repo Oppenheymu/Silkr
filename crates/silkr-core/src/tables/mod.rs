@@ -1,12 +1,12 @@
 //! Read-only tables for the SILK v3 codec.
 
-pub mod gain;
+pub(crate) mod gain;
 pub(crate) mod lsf_cos;
-pub mod ltp;
-pub mod misc;
-pub mod nlsf;
+pub(crate) mod ltp;
+pub(crate) mod misc;
+pub(crate) mod nlsf;
 pub(crate) mod pitch_est;
-pub mod pitch_lag;
-pub mod pulses;
-pub mod sign;
-pub mod type_offset;
+pub(crate) mod pitch_lag;
+pub(crate) mod pulses;
+pub(crate) mod sign;
+pub(crate) mod type_offset;

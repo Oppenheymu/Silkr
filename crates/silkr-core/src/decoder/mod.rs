@@ -15,3 +15,7 @@ mod prediction;
 
 pub use api::{Decoder, decode_silk};
 pub use packet::{FrameInfo, PacketInfo, inspect_packet};
+
+#[cfg(test)]
+#[path = "../../tests/internal/decoder_core.rs"]
+mod tests;
