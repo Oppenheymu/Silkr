@@ -13,11 +13,11 @@ const RESET_PITCH_LAG: i32 = 100;
 #[derive(Clone)]
 pub(crate) struct DecoderState {
     pub(crate) prev_inv_gain_q16: i32,
-    pub(crate) ltp_q16: [i32; DEC_LTP_HISTORY_LENGTH],
+    pub(crate) ltp_q16: [i32; LTP_HISTORY_LENGTH],
     pub(crate) lpc_q14: [i32; DEC_LPC_HISTORY_LENGTH],
     pub(crate) excitation_q10: [i32; MAX_FRAME_LENGTH],
     pub(crate) residual_q10: [i32; MAX_FRAME_LENGTH],
-    pub(crate) output_history: [i16; DEC_LTP_HISTORY_LENGTH],
+    pub(crate) output_history: [i16; LTP_HISTORY_LENGTH],
     pub(crate) previous_lag: i32,
     pub(crate) last_gain_index: i32,
     pub(crate) hp_state: [i32; DEC_HP_ORDER],
@@ -77,11 +77,11 @@ impl Default for DecoderState {
     fn default() -> Self {
         let mut state = Self {
             prev_inv_gain_q16: 1 << 16,
-            ltp_q16: [0; DEC_LTP_HISTORY_LENGTH],
+            ltp_q16: [0; LTP_HISTORY_LENGTH],
             lpc_q14: [0; DEC_LPC_HISTORY_LENGTH],
             excitation_q10: [0; MAX_FRAME_LENGTH],
             residual_q10: [0; MAX_FRAME_LENGTH],
-            output_history: [0; DEC_LTP_HISTORY_LENGTH],
+            output_history: [0; LTP_HISTORY_LENGTH],
             previous_lag: RESET_PITCH_LAG,
             last_gain_index: 1,
             hp_state: [0; DEC_HP_ORDER],

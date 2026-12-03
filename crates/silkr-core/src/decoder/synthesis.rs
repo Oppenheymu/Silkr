@@ -7,12 +7,13 @@ use crate::codec::{define::*, state::SignalType};
 use crate::dsp::{
     filter::ma_prediction,
     math::{divide_q, inverse_q},
+    prediction::scale_to_pcm,
 };
 use crate::fixed::{add32, lshift32, rand32, smulwb, smulww, sub32};
 use crate::tables::misc::QUANTIZATION_OFFSETS_Q10;
 
 use super::{
-    prediction::{long_term_q10, scale_to_pcm, short_term_q10},
+    prediction::{long_term_q10, short_term_q10},
     state::{DecoderControl, DecoderState},
 };
 

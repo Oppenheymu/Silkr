@@ -6,16 +6,14 @@
 use crate::codec::define::{
     CNG_BUF_MASK_MAX, MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, NB_SUBFR,
 };
+use crate::dsp::prediction::scale_to_pcm;
 use crate::fixed::{rand32, smlawb, sub32};
 use crate::lpc::{
     nlsf::prediction::nlsf_to_stable_lpc,
     synthesis::{synthesis_filter, synthesis_order16},
 };
 
-use super::{
-    prediction::scale_to_pcm,
-    state::{CngState, DecoderControl, DecoderState},
-};
+use super::state::{CngState, DecoderControl, DecoderState};
 
 const NLSF_SMOOTH_Q16: i32 = 16348;
 const GAIN_SMOOTH_Q16: i32 = 4634;
