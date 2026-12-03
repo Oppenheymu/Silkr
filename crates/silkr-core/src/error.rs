@@ -1,6 +1,6 @@
 use core::fmt;
 
-/// An invalid argument, malformed stream, or native codec failure.
+/// An invalid argument, malformed stream, or codec failure.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Error {
@@ -89,7 +89,7 @@ impl fmt::Display for Error {
             Self::MissingPacket { offset } => write!(f, "Missing SILK packet at byte {offset}"),
             Self::DurationOverflow => f.write_str("The SILK duration is too large"),
             Self::Codec { operation, status } => {
-                write!(f, "SILK SDK {operation} failed with status {status}")
+                write!(f, "SILK codec {operation} failed with status {status}")
             }
         }
     }
