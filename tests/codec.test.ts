@@ -156,3 +156,198 @@ test('async encoding snapshots the input and lets the event loop service other w
   assert.deepEqual(silk, encodeSync(original, options))
   assert.equal(getDuration(silk), 45000)
 })
+
+function nextRandom(state: { value: number }): number {
+  state.value = (Math.imul(1664525, state.value) + 1013904223) >>> 0
+  return state.value
+}
+
+function randomBytes(state: { value: number }, length: number): Buffer {
+  const output = Buffer.allocUnsafe(length)
+  for (let i = 0; i < length; i++) {
+    output[i] = nextRandom(state) >>> 24
+  }
+  return output
+}
+
+function assertErrorCode(error: unknown, expected: string): void {
+  assert.ok(error instanceof Error && 'code' in error)
+  assert.equal((error as { code: unknown }).code, expected)
+}
+
+test('malformed, oversized, zero-length, and fuzzed SILK streams report structured errors', async () => {
+  const standardHeader = Buffer.from('#!SILK_V3')
+  const valid = encodeSync(tone(rate24k, 3))
+  const headerLen = tencentHeader.length
+
+  const oversized = Buffer.alloc(headerLen + 2 + 1025)
+  tencentHeader.copy(oversized)
+  oversized.writeUInt16LE(1025, headerLen)
+
+  const trailingStandard = Buffer.concat([
+    encodeSync(tone(rate24k, 1), { tencentHeader: false }),
+    Buffer.from([0x00]),
+  ])
+  const emptyStandard = Buffer.concat([standardHeader, Buffer.from([0xff, 0xff])])
+
+  const expectedErrors: readonly (readonly [Buffer, string])[] = [
+    [oversized, 'PACKET_TOO_LARGE'],
+    [trailingStandard, 'TRAILING_DATA'],
+    [standardHeader, 'MISSING_TRAILER'],
+    [emptyStandard, 'EMPTY_STREAM'],
+  ]
+  for (const [input, code] of expectedErrors) {
+    assert.throws(() => getDuration(input), { code })
+    assert.throws(() => decodeSync(input), { code })
+    await assert.rejects(decode(input), { code })
+  }
+
+  // Consecutive zero-length packets preserve timeline under loss concealment.
+  const zeroBurst = Buffer.alloc(headerLen + 16 * 2)
+  tencentHeader.copy(zeroBurst)
+  assert.equal(getDuration(zeroBurst), 320)
+  const concealed = await decode(zeroBurst, { sampleRate: 48000, lossConcealment: true })
+  assert.equal(concealed.byteLength, 16 * (48000 / 50) * 2)
+  assert.deepEqual(concealed, decodeSync(zeroBurst, { sampleRate: 48000, lossConcealment: true }))
+  assert.throws(() => decodeSync(zeroBurst, { lossConcealment: false }), { code: 'MISSING_PACKET' })
+  await assert.rejects(decode(zeroBurst, { lossConcealment: false }), { code: 'MISSING_PACKET' })
+
+  // Deterministic fuzz payloads (boundary bytes, random payloads up to 1024 bytes, and stream mutations).
+  const rng = { value: 0x51a7c0de }
+  const fuzzPayloads: Buffer[] = []
+  for (const len of [1, 4, 64, 512, 1024]) {
+    fuzzPayloads.push(Buffer.alloc(len, 0x00))
+    fuzzPayloads.push(Buffer.alloc(len, 0xff))
+    fuzzPayloads.push(randomBytes(rng, len))
+  }
+  const fuzzStreams: Buffer[] = fuzzPayloads.map(payload => {
+    const lengthPrefix = Buffer.allocUnsafe(2)
+    lengthPrefix.writeUInt16LE(payload.length, 0)
+    return Buffer.concat([tencentHeader, lengthPrefix, payload])
+  })
+  for (let i = 0; i < 32; i++) {
+    const mutated = Buffer.from(valid)
+    const pos = headerLen + (nextRandom(rng) % (mutated.length - headerLen))
+    mutated[pos] = (mutated[pos]! ^ ((nextRandom(rng) >>> 24) | 1)) & 0xff
+    fuzzStreams.push(mutated)
+  }
+
+  let rejected = 0
+  const frameBytes = (rate24k / 50) * 2
+  const allowedCodes = new Set([
+    'CORRUPT_PACKET',
+    'TRUNCATED_LENGTH',
+    'TRUNCATED_PACKET',
+    'PACKET_TOO_LARGE',
+    'TRAILING_DATA',
+  ])
+  for (const stream of fuzzStreams) {
+    let syncPcm: Buffer | undefined
+    try {
+      syncPcm = decodeSync(stream)
+    } catch (error: unknown) {
+      assert.ok(error instanceof Error && 'code' in error)
+      const code = (error as { code: string }).code
+      assert.ok(allowedCodes.has(code), `Unexpected error code: ${code}`)
+      await assert.rejects(decode(stream), { code })
+      rejected++
+      continue
+    }
+    assert.ok(syncPcm.byteLength > 0 && syncPcm.byteLength % frameBytes === 0)
+    const asyncPcm = await decode(stream)
+    assert.deepEqual(asyncPcm, syncPcm)
+    assert.equal(getDuration(stream), (syncPcm.byteLength / frameBytes) * 20)
+  }
+  assert.ok(rejected > 10)
+})
+
+test('extreme sample rates, bit rates, options, and PCM amplitudes round-trip cleanly', async () => {
+  const allRates = [8000, 12000, 16000, 24000, 32000, 44100, 48000] as const
+  for (const [index, sampleRate] of allRates.entries()) {
+    const frameSamples = sampleRate / 50
+    const pcm = Buffer.allocUnsafe(frameSamples * 3 * 2)
+    for (let i = 0; i < frameSamples * 3; i++) {
+      pcm.writeInt16LE(i % 2 === 0 ? -32768 : 32767, i * 2)
+    }
+    const encodeOptions: EncodeOptions = {
+      sampleRate,
+      bitRate: index % 2 === 0 ? 5000 : 100000,
+      maxInternalSampleRate: index % 2 === 0 ? 8000 : 24000,
+      complexity: index % 2 === 0 ? 0 : 2,
+      useDtx: index === 0,
+      useInBandFec: index % 2 === 1,
+      packetLossPercentage: index % 2 === 1 ? 100 : 0,
+      tencentHeader: index % 2 === 0,
+    }
+    const silk = await encode(pcm, encodeOptions)
+    assert.deepEqual(silk, encodeSync(pcm, encodeOptions))
+    assert.equal(getDuration(silk), 60)
+
+    const decodeRate = sampleRate === 8000 ? 48000 : sampleRate === 48000 ? 8000 : 44100
+    const decoded = await decode(silk, { sampleRate: decodeRate })
+    assert.deepEqual(decoded, decodeSync(silk, { sampleRate: decodeRate }))
+    assert.equal(decoded.byteLength, 3 * (decodeRate / 50) * 2)
+  }
+
+  const pcm = tone(rate24k, 1)
+  const invalidEncodeOptions: readonly EncodeOptions[] = [
+    { bitRate: 4999 },
+    { bitRate: 100001 },
+    { bitRate: Number.POSITIVE_INFINITY },
+    { sampleRate: 22050 as NonNullable<EncodeOptions['sampleRate']> },
+    { maxInternalSampleRate: 48000 as NonNullable<EncodeOptions['maxInternalSampleRate']> },
+    { complexity: 3 as NonNullable<EncodeOptions['complexity']> },
+    { packetLossPercentage: -1 },
+  ]
+  for (const options of invalidEncodeOptions) {
+    assert.throws(() => encodeSync(pcm, options), { code: 'INVALID_OPTION' })
+    await assert.rejects(encode(pcm, options), { code: 'INVALID_OPTION' })
+  }
+  const silk = encodeSync(pcm)
+  const invalidDecode: DecodeOptions = { sampleRate: 11025 as NonNullable<DecodeOptions['sampleRate']> }
+  assert.throws(() => decodeSync(silk, invalidDecode), { code: 'INVALID_OPTION' })
+  await assert.rejects(decode(silk, invalidDecode), { code: 'INVALID_OPTION' })
+})
+
+test('concurrent Promise.all encode and decode calls stay isolated and deterministic', async () => {
+  const rates = [8000, 16000, 24000, 44100, 48000] as const
+  const bitRates = [5000, 24000, 64000, 100000] as const
+  const complexities = [0, 1, 2] as const
+
+  const tasks = Array.from({ length: 24 }, (_, index) => {
+    const sampleRate = rates[index % rates.length]!
+    const encodeOptions: EncodeOptions = {
+      sampleRate,
+      bitRate: bitRates[index % bitRates.length]!,
+      complexity: complexities[index % complexities.length]!,
+      useInBandFec: index % 2 === 1,
+      packetLossPercentage: index % 2 === 1 ? 20 : 0,
+      tencentHeader: index % 2 === 0,
+    }
+    const pcm = index % 2 === 0 ? tone(sampleRate, 6) : noise(sampleRate, 6)
+    const expectedSilk = encodeSync(pcm, encodeOptions)
+    const expectedPcm = decodeSync(expectedSilk, { sampleRate })
+    return { pcm, encodeOptions, sampleRate, expectedSilk, expectedPcm }
+  })
+
+  const badStream = Buffer.from('not-silk')
+  const [encoded, decoded, rejected] = await Promise.all([
+    Promise.all(tasks.map(task => encode(task.pcm, task.encodeOptions))),
+    Promise.all(tasks.map(task => decode(task.expectedSilk, { sampleRate: task.sampleRate }))),
+    Promise.allSettled([
+      decode(badStream),
+      encode(Buffer.alloc(0)),
+      encode(Buffer.alloc(10), { sampleRate: 24000 }),
+    ]),
+  ])
+
+  for (const [index, task] of tasks.entries()) {
+    assert.deepEqual(encoded[index], task.expectedSilk)
+    assert.deepEqual(decoded[index], task.expectedPcm)
+  }
+  const expectedCodes = ['INVALID_HEADER', 'EMPTY_PCM', 'PCM_TOO_SHORT'] as const
+  for (const [index, result] of rejected.entries()) {
+    assert.equal(result.status, 'rejected')
+    assertErrorCode(result.reason, expectedCodes[index]!)
+  }
+})
