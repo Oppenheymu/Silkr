@@ -1,7 +1,23 @@
 # Silkr
 
-Silkr encodes and decodes SILK v3 audio for Node.js and Rust using a pure Rust
-fixed-point codec. The vendored Skype SILK 1.0.9 SDK is used for differential tests.
+Silkr is a 100% pure Rust fixed-point SILK v3 audio codec for Node.js,
+TypeScript, and Rust, with first-class support for Tencent QQ SILK v3 framing
+(`\x02#!SILK_V3`).
+
+## Architecture
+
+- **`silkr-core`**: Pure Rust fixed-point SILK v3 encoder, decoder, packet
+  inspector, and container framing. Built with `#![no_std]` (`alloc`),
+  `#![forbid(unsafe_code)]`, zero OS/filesystem/C/Node dependencies, and ready
+  for `wasm32-unknown-unknown`. Verified bit-for-bit against the Skype SILK SDK
+  1.0.9 fixed-point reference across sample rates, bit rates, complexities, DTX,
+  and in-band FEC.
+- **`silkr-napi` (`silkr`)**: Thin N-API bindings over `silkr-core` providing
+  sync and libuv-backed async Node.js APIs. Production builds require no C
+  compiler.
+- **`silkr-sys`**: Internal, unpublished test crate compiling the vendored Skype
+  SILK SDK 1.0.9 strictly behind the `oracle` feature for differential parity
+  tests. It is never linked into production Rust or npm package builds.
 
 ## Node.js API
 
@@ -68,4 +84,8 @@ To use a five-minute voice recording already formatted as 24 kHz signed
 npm run benchmark -- ./voice.pcm ./artifacts/voice
 ```
 
-See [NOTICE](NOTICE) for the Skype SILK SDK license terms.
+## License
+
+Licensed under MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9
+fixed-point algorithm; see [NOTICE](NOTICE) for the original Skype Limited
+copyright notice and BSD-style license terms.

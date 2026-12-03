@@ -51,6 +51,7 @@ expected result, with bridge guards for inputs outside its defined domain.
 
 Keep parity tests under `silkr-core/tests`. Tests in `tests/internal` use the
 compiled crate's private stages with fixed seeds and boundary inputs. The
-end-to-end suites use public APIs and compare encoded bytes, decoded PCM,
-packet metadata, and duration with the SDK. The WebAssembly check builds
+end-to-end suites use public APIs to verify bit-exact parity with the SDK,
+while `codec.rs` and `robustness.rs` stress the pure Rust API with fuzzed
+streams, boundary options, and concurrency. The WebAssembly check builds
 `silkr-core` without native dependencies.
