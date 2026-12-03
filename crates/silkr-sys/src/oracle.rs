@@ -4,6 +4,7 @@ pub mod dec_api;
 pub mod decode_frame;
 pub mod decoder_core;
 pub mod dsp;
+pub mod encoder;
 pub mod entropy;
 pub mod fixed;
 pub mod lpc_dec;

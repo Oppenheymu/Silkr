@@ -43,6 +43,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_decode_frame.c");
         println!("cargo:rerun-if-changed=src/oracle_decode_frame.h");
         println!("cargo:rerun-if-changed=src/oracle_decoder_core.c");
+        println!("cargo:rerun-if-changed=src/oracle_encoder.c");
         println!("cargo:rerun-if-changed=src/oracle_dsp.c");
         println!("cargo:rerun-if-changed=src/oracle_entropy.c");
         println!("cargo:rerun-if-changed=src/oracle_fixed.c");
@@ -60,6 +61,7 @@ fn main() -> io::Result<()> {
             "src/oracle_dec_api.c",
             "src/oracle_decode_frame.c",
             "src/oracle_decoder_core.c",
+            "src/oracle_encoder.c",
             "src/oracle_dsp.c",
             "src/oracle_entropy.c",
             "src/oracle_fixed.c",

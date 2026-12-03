@@ -9,7 +9,7 @@ use super::{MAX_FRAMES_PER_PACKET as MAX_FRAMES, MAX_PACKET_BYTES as MAX_BYTES, 
 use crate::ffi;
 
 const MAX_SAMPLES: usize = 960;
-const INVALID_INPUT: i32 = -200;
+pub(super) const INVALID_INPUT: i32 = -200;
 
 unsafe extern "C" {
     fn silkr_oracle_sdk_decode(
@@ -81,18 +81,22 @@ pub struct Encoder {
     packet_samples: usize,
 }
 
+pub(super) fn packet_samples(options: &EncoderOptions) -> Result<usize, i32> {
+    if !valid_output_rate(options.input_rate)
+        || !matches!(options.internal_rate, 8000 | 12000 | 16000 | 24000)
+        || !(1..=MAX_FRAMES).contains(&options.frames_per_packet)
+        || !(5000..=100_000).contains(&options.bit_rate)
+        || !(0..=2).contains(&options.complexity)
+        || !(0..=100).contains(&options.packet_loss)
+    {
+        return Err(INVALID_INPUT);
+    }
+    Ok((options.input_rate as usize / 50) * options.frames_per_packet)
+}
+
 impl Encoder {
     pub fn new(options: EncoderOptions) -> Result<Self, i32> {
-        if !valid_output_rate(options.input_rate)
-            || !matches!(options.internal_rate, 8000 | 12000 | 16000 | 24000)
-            || !(1..=MAX_FRAMES).contains(&options.frames_per_packet)
-            || !(5000..=100_000).contains(&options.bit_rate)
-            || !(0..=2).contains(&options.complexity)
-            || !(0..=100).contains(&options.packet_loss)
-        {
-            return Err(INVALID_INPUT);
-        }
-        let packet_samples = (options.input_rate as usize / 50) * options.frames_per_packet;
+        let packet_samples = packet_samples(&options)?;
         let state = NativeState::create(|state| {
             // SAFETY: The shim receives validated codec settings and a writable pointer slot.
             unsafe {
