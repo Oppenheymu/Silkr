@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 
-import { encode, getDuration, type EncodeOptions } from 'silkr'
+import { decode, encode, getDuration, type EncodeOptions } from 'silkr'
 
 const sampleRate = 24000
 const seconds = 5 * 60
@@ -37,18 +37,25 @@ async function main(): Promise<void> {
   await mkdir(directory, { recursive: true })
   for (const bitRate of targetRates) {
     const options: EncodeOptions = { sampleRate, bitRate, useDtx: false, complexity: 2, tencentHeader: true }
-    const start = performance.now()
+    const encodeStart = performance.now()
     const silk = await encode(pcm, options)
-    const elapsedMs = performance.now() - start
+    const encodeMs = performance.now() - encodeStart
+    const decodeStart = performance.now()
+    const decoded = await decode(silk, { sampleRate })
+    const decodeMs = performance.now() - decodeStart
     const durationMs = getDuration(silk)
     if (durationMs !== seconds * 1000) {
       throw new Error(`Unexpected SILK duration of ${durationMs} ms`)
     }
+    if (decoded.length !== inputBytes) {
+      throw new Error(`Unexpected decoded PCM length of ${decoded.length} bytes`)
+    }
     const path = join(directory, `qq-${bitRate / 1000}kbps.silk`)
     await writeFile(path, silk)
-    const speed = (durationMs / elapsedMs).toFixed(1)
+    const encodeSpeed = (durationMs / encodeMs).toFixed(1)
+    const decodeSpeed = (durationMs / decodeMs).toFixed(1)
     const actualKbps = (silk.byteLength * 8 / durationMs).toFixed(1)
-    console.log(`${bitRate / 1000} kbps target | ${actualKbps} kbps file | ${elapsedMs.toFixed(1)} ms | ${speed}x real time | ${silk.byteLength} bytes | ${path}`)
+    console.log(`${bitRate / 1000} kbps target | ${actualKbps} kbps file | encode ${encodeMs.toFixed(1)} ms (${encodeSpeed}x) | decode ${decodeMs.toFixed(1)} ms (${decodeSpeed}x) | ${silk.byteLength} bytes | ${path}`)
   }
 }
 
