@@ -1,7 +1,7 @@
 # Silkr
 
-Silkr encodes and decodes SILK v3 audio for Node.js and Rust. The first release
-uses the fixed-point Skype SILK 1.0.9 SDK through a small Rust wrapper.
+Silkr encodes and decodes SILK v3 audio for Node.js and Rust using a pure Rust
+fixed-point codec. The vendored Skype SILK 1.0.9 SDK is used for differential tests.
 
 ## Node.js API
 
@@ -57,8 +57,8 @@ On Linux musl, build the dynamic Node addon with
 ## Five-minute benchmark and QQ samples
 
 After building the addon, run `npm run benchmark` to generate an input signal
-and measure all three target bit rates. The default output directory is
-`artifacts/qq`, with `qq-24kbps.silk`, `qq-48kbps.silk`, and `qq-64kbps.silk`.
+and time encoding and decoding at all three target bit rates. The default
+output is `artifacts/qq`, with `qq-24kbps.silk`, `qq-48kbps.silk`, and `qq-64kbps.silk`.
 All three files use Tencent framing, complexity 2, and DTX disabled.
 
 To use a five-minute voice recording already formatted as 24 kHz signed

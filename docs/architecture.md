@@ -6,11 +6,13 @@ Keep this guide within 60 lines. Track the sequence in [migration-status.md](mig
 
 - `silkr-core` owns framing, configuration, errors, and the Rust codec. It
   uses `no_std` with `alloc`, forbids unsafe code, and has no native dependency.
-- `silkr-sys` builds the vendored Skype SILK SDK 1.0.9 fixed-point C sources.
-  The `engine` feature supplies the production codec. The `oracle` feature
-  exposes C reference calls. C FFI and the associated safety invariants belong here.
-- `silkr-napi` binds the Rust configuration and framing types and calls the engine.
-  Synchronous and asynchronous Node entry points own per-call codec state.
+- `silkr-sys` is an internal test crate. Its `oracle` feature compiles the
+  vendored Skype SILK SDK 1.0.9 and exposes reference calls for differential
+  tests. C FFI and the associated safety invariants belong here.
+- `silkr-napi` calls `silkr-core` for encoding, decoding, and duration. Sync
+  calls read the input view directly. Async calls snapshot the input before
+  dispatching to libuv. Each call owns its codec state. Production builds of
+  the core and Node addon require no C compiler.
 
 ## Rust modules
 
@@ -37,11 +39,12 @@ frame flags and the LBRR payload for caller-directed recovery.
 `Encoder` takes one complete packet of mono PCM and owns its codec history.
 It supports one to five frames per packet and applies configuration changes
 between packets. `encode_silk` writes 20 ms packets, zero-pads the last partial
-frame, and represents DTX suppression with zero-length packets.
+frame, and represents DTX suppression with zero-length packets. The Node
+binding requires at least one complete PCM frame before padding a tail.
 
 ## Differential tests
 
-Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
+Register each native reference bridge in `build_oracle` in `silkr-sys`'s
 `build.rs`. The Rust wrappers validate lengths and buffer shapes before FFI
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.

@@ -1,15 +1,12 @@
 # Rust codec migration
 
-The vendored SDK supplies the Node encoder and decoder. Limit this checklist to 90 lines.
+Limit this checklist to 90 lines.
 
 ## Completed
 
-- `framing` handles SILK v3 standard and Tencent headers, little-endian packet
-  lengths, framing errors, and duration. The Tencent writer omits the trailer.
-- `fixed` ports wrapping and saturating arithmetic, shifts, multiply-accumulates,
-  and integer division. Its integration tests compare with the SDK macro oracle.
-- `tables` ports the SDK's gain, LTP, pitch-lag, pulse, sign, type-offset, and
-  miscellaneous tables, including all four NLSF codebooks, with C oracle parity.
+- `framing` handles both headers, packet lengths, framing errors, duration, and Tencent trailer omission.
+- `fixed` ports arithmetic, shifts, multiply-accumulates, and division with SDK macro parity.
+- `tables` ports SDK ROM, including all four NLSF codebooks, with C oracle parity.
 - Session 01 `dsp` adds `lin2log`, `log2lin`, `sigm_Q15`, `sum_sqr_shift`,
   `inner_prod_aligned`, `array_maxabs`, `scale_copy_vector16`, `scale_vector`,
   `sort`, `biquad`, `biquad_alt`, `MA`, and `ana_filt_bank_1`.
@@ -72,16 +69,22 @@ The vendored SDK supplies the Node encoder and decoder. Limit this checklist to 
   tails, all input rates and complexities, DTX, LBRR, and rate reconfiguration.
 - Session 16 completes **Milestone 2 (Pure-Rust Encoder)**. All 110 SDK C
   sources are accounted for, with zero files left to migrate into `silkr-core`.
-  The ARM OABI division wrapper is covered by `fixed::div32`. Unused SDK
-  macros and ROM entries are omitted from the Rust runtime.
+  `fixed::div32` covers ARM OABI division. The runtime omits unused SDK macros and ROM.
   The 2,304-case matrix crosses six input rates, four bitrates, three
   complexities, DTX and LBRR settings, both headers, and four packet sizes.
-  Long streams, padded PCM tails, decoded PCM, and duration match the SDK.
-  Capacity regressions cover full-scale noise and LBRR suffix omission.
+  Streams, padded tails, decoded PCM, and duration match the SDK. Capacity tests cover noise and LBRR omission.
+- Session 17 moves Node encoding, decoding, and duration to `silkr-core`.
+  The SDK is compiled only for oracle tests. Node keeps its 20 ms minimum PCM input.
 
-## Remaining sessions
+## Five-minute Node benchmark
 
-| Session | Scope |
-| --- | --- |
-| 17 | Integrate the Rust decoder with the Node entry points |
-| 19 | Integrate the Rust encoder with the production bindings and verify end-to-end parity |
+`npm run benchmark` uses 24 kHz synthetic mono PCM, Tencent framing, complexity 2, and DTX off.
+Three-run release medians on Windows x64, Core i7-12700K (affinity `0xF`), Node 24.16.0, Rust 1.99.0. C baseline `b56bf88`.
+
+| Target | C encode | Rust encode | C decode | Rust decode |
+| --- | ---: | ---: | ---: | ---: |
+| 24 kbps | 2511.8 ms | 1832.8 ms | 189.4 ms | 166.7 ms |
+| 48 kbps | 3396.9 ms | 2538.5 ms | 209.5 ms | 196.8 ms |
+| 64 kbps | 3425.5 ms | 2558.4 ms | 209.1 ms | 202.1 ms |
+
+Encoded SILK and decoded PCM matched byte for byte at each target rate.
