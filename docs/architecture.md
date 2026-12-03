@@ -22,17 +22,10 @@ The `resampler` processes caller-supplied PCM and retains the filter delays.
 `codec/define` centralizes limits and `codec/state` describes frame parameters.
 `entropy` owns packet-local arithmetic and maps indices to excitation and LTP.
 
-`lpc` owns Burg and Schur analysis, reflection conversion, and synthesis with
-caller-owned Q14 history. Both codec directions share NLSF codebooks and interpolation.
-`dsp` owns correlations and LDL. Pitch search shares contour ROM with reconstruction.
-`encoder/vad` retains band energy and noise history. `encoder/bandwidth` owns filter and rate state.
-`encoder/shaping` derives Q13 AR taps and gains from VAD and pitch controls. Its
-prefilter carries warped LPC, harmonic, and low-frequency history into the next frame.
-`encoder/pred` takes the pitch residual and lags, PCM history, and shaping gains.
-It returns quantized LTP and LPC controls, scaled residual energies, and processed
-gains. The caller retains NLSF, LTP scale, and gain index history across frames.
-`encoder/nsq` shares persistent history, rewhitening, gain scaling, and feedback
-between the standard and stack-based delayed decision quantizers.
+`lpc` owns LPC analysis and synthesis. Both directions share NLSF codebooks,
+LPC interpolation, and pitch contour tables. `encoder` retains rate control,
+VAD, prediction, shaping, and quantizer history. The standard and delayed
+decision quantizers share rewhitening, gain scaling, and feedback.
 
 `Decoder` processes one borrowed packet at a time with packet-local entropy
 state and persistent synthesis, PLC, CNG, high-pass, and resampler history.
@@ -53,8 +46,8 @@ Register each native reference bridge in the `oracle` branch of `silkr-sys`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. DSP tests import private stages by
-path and compare fixed-seed and boundary inputs. `decoder_e2e` uses SDK-encoded
-audio, including packet flags, LBRR, malformed input, and rate changes.
-`encoder_e2e` compares Rust payload bytes against the SDK's public encoder API.
-The core-only WebAssembly check exercises the graph without the native reference.
+Keep parity tests under `silkr-core/tests`. Tests in `tests/internal` use the
+compiled crate's private stages with fixed seeds and boundary inputs. The
+end-to-end suites use public APIs and compare encoded bytes, decoded PCM,
+packet metadata, and duration with the SDK. The WebAssembly check builds
+`silkr-core` without native dependencies.

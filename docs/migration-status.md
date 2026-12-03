@@ -63,14 +63,21 @@ The vendored SDK supplies the Node encoder and decoder. Limit this checklist to 
   Oracle parity covers pulses, PCM, state, and the winning delayed decision seed
   with two and four paths, all internal rates, high and low bitrates, and
   continuous voiced and unvoiced frames with delay, gain, and sample boundaries.
-- Session 15 completes the pure-Rust encoder in `silkr-core`. It ports
+- Session 15 assembles the pure-Rust encoder in `silkr-core`. It ports
   `control_codec_FIX`, `init_encoder_FIX`, `encode_frame_FIX`, and the
   whole-packet `enc_API` path. Rust owns encoder creation, reset, and teardown.
   The SDK's `create_init_destroy` source contains only decoder initialization,
   covered in Session 06. Encoder assembly consumes the previously staged DSP.
   C parity covers one to five frames per packet, both headers and padded PCM
   tails, all input rates and complexities, DTX, LBRR, and rate reconfiguration.
-- The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
+- Session 16 completes **Milestone 2 (Pure-Rust Encoder)**. All 110 SDK C
+  sources are accounted for, with zero files left to migrate into `silkr-core`.
+  The ARM OABI division wrapper is covered by `fixed::div32`. Unused SDK
+  macros and ROM entries are omitted from the Rust runtime.
+  The 2,304-case matrix crosses six input rates, four bitrates, three
+  complexities, DTX and LBRR settings, both headers, and four packet sizes.
+  Long streams, padded PCM tails, decoded PCM, and duration match the SDK.
+  Capacity regressions cover full-scale noise and LBRR suffix omission.
 
 ## Remaining sessions
 

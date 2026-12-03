@@ -15,9 +15,9 @@ Keep this list within 60 lines and verify operations against the C source.
 - The resampler carries filter delays and restarts Q16 phase per batch. Use full 10 or 20 ms chunks
   at standard rates for nominal counts. Down2 drops a trailing sample.
 - Fractional IIR/FIR reads six history halfwords. Above 48 kHz, preserve stride holes and reject unwritten reads.
-- The range decoder zero-pads four-byte lookahead. Check consumed length and
-  final padding at the SDK boundaries. An LBRR terminator requires a suffix.
-  The SDK can omit it on overflow. SILK has no checksum, so a byte flip may leave a valid packet.
+- The range decoder zero-pads four-byte lookahead. Check consumed length and final padding.
+- On LBRR overflow, keep the SDK's encoded terminator and copy only the main payload.
+  Use the bytes actually emitted for channel feedback. The decoder rejects a missing suffix.
 - Pulse blocks allow seven LSB escape layers. Widen signed pulses before taking magnitude.
   Decode shell splits in depth-first order and select the first rate level on ties.
 - Preserve the LPC inverse-gain step-down algorithm's approximate reciprocal,
@@ -57,4 +57,4 @@ Keep this list within 60 lines and verify operations against the C source.
 - Penalize paths by the oldest dither seed before replacing a survivor. Path ties keep the
   first index, candidate ties favor the second level, and entropy coding uses the winner's initial seed.
 - Resample PCM on encoder bandwidth changes. Keep the active-speech gain average and LTP scale smoothing.
-- LBRR codes the previous VAD flag and can change the main quantizer's seed. Suppress output after DTX updates packet history.
+- LBRR codes the previous VAD flag and can change the main quantizer's seed. Suppress DTX output after updating packet history.
