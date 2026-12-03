@@ -11,15 +11,13 @@ Keep this list within 60 lines and verify operations against the C source.
   Preserve pairing, logical shifts, and headroom. The bridge returns zeros for
   empty input because the SDK alignment prologue can read before checking length.
 - Clip the sigmoid before taking the magnitude of `i32::MIN`.
-- The analysis filter bank processes complete pairs. Streaming callers carry any
-  trailing sample forward. Use disjoint filter buffers or a tested in-place API.
+- Carry an unpaired filter-bank sample forward and use disjoint buffers or a tested in-place API.
 - The resampler carries filter delays and restarts Q16 phase per batch. Use full 10 or 20 ms chunks
   at standard rates for nominal counts. Down2 drops a trailing sample.
 - Fractional IIR/FIR reads six history halfwords. Above 48 kHz, preserve stride holes and reject unwritten reads.
 - The range decoder zero-pads four-byte lookahead. Check consumed length and
   final padding at the SDK boundaries. An LBRR terminator requires a suffix.
-  The SDK encoder can omit the suffix when its output buffer is too small.
-  SILK has no checksum, so a byte flip can still produce a valid packet.
+  The SDK can omit it on overflow. SILK has no checksum, so a byte flip may leave a valid packet.
 - Pulse blocks allow seven LSB escape layers. Widen signed pulses before taking magnitude.
   Decode shell splits in depth-first order and select the first rate level on ties.
 - Preserve the LPC inverse-gain step-down algorithm's approximate reciprocal,
@@ -31,8 +29,8 @@ Keep this list within 60 lines and verify operations against the C source.
 - NLSF beam search keeps the first tie. Add fluctuation costs from stabilized
   and previous quantized NLSFs with saturation. LPC interpolation compares
   energies at a common scale after omitting each subframe's history prefix.
-- Lagged correlations shift each product before summing. The Gram matrix removes history
-  before applying the shift floor. LDL loads every diagonal and restarts on retry.
+- Shift lagged products before summing, and remove Gram matrix history before the shift floor.
+  LDL loads every diagonal and restarts on retry.
 - Pitch uses arithmetic shifts at each rate, sizing headroom from the peak
   square and treating a clipped peak as 32768. Stage 1 uses 40-sample windows
   at 4 kHz and sizes headroom for 80 samples. Stage 2 reads convolution marks at
@@ -58,3 +56,5 @@ Keep this list within 60 lines and verify operations against the C source.
 - Rescale pending prediction and shaping history. Keep each queued sample's reconstruction gain.
 - Penalize paths by the oldest dither seed before replacing a survivor. Path ties keep the
   first index, candidate ties favor the second level, and entropy coding uses the winner's initial seed.
+- Resample PCM on encoder bandwidth changes. Keep the active-speech gain average and LTP scale smoothing.
+- LBRR codes the previous VAD flag and can change the main quantizer's seed. Suppress output after DTX updates packet history.

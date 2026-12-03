@@ -1,6 +1,6 @@
 # Rust codec migration
 
-The vendored SDK supplies the production encoder and Node decoder. Limit this checklist to 90 lines.
+The vendored SDK supplies the Node encoder and decoder. Limit this checklist to 90 lines.
 
 ## Completed
 
@@ -63,28 +63,18 @@ The vendored SDK supplies the production encoder and Node decoder. Limit this ch
   Oracle parity covers pulses, PCM, state, and the winning delayed decision seed
   with two and four paths, all internal rates, high and low bitrates, and
   continuous voiced and unvoiced frames with delay, gain, and sample boundaries.
+- Session 15 completes the pure-Rust encoder in `silkr-core`. It ports
+  `control_codec_FIX`, `init_encoder_FIX`, `encode_frame_FIX`, and the
+  whole-packet `enc_API` path. Rust owns encoder creation, reset, and teardown.
+  The SDK's `create_init_destroy` source contains only decoder initialization,
+  covered in Session 06. Encoder assembly consumes the previously staged DSP.
+  C parity covers one to five frames per packet, both headers and padded PCM
+  tails, all input rates and complexities, DTX, LBRR, and rate reconfiguration.
 - The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
-
-## Staged module consumers
-
-| Port | Planned consumers |
-| --- | --- |
-| `encoder::vad` and `encoder::bandwidth` | 17 frame processing and codec control, 18 API input bandwidth detection |
-| `pitch::encode` | 17 frame processing runs the estimator and commits lag history |
-| `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
-| `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
-| `encoder::shaping` and `encoder::nsq` | 17 runs shaping, chooses a quantizer, and codes the delayed decision winner's seed |
-| `encoder::pred` and its LPC and LDL dependencies | 17 frame processing runs prediction and gain processing after pitch and noise shaping |
-| `lpc::gain` | 17 LBRR gain reconstruction |
-| `decoder::lbrr` | 17 encoder frame and packet-size changes |
 
 ## Remaining sessions
 
-The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
-
-| Session | Rust modules and scope | SDK C file stems |
-| --- | --- | --- |
-| 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX` |
-| 17 | Node decoder backend switch | Integrate the Rust decoder with the Node entry points |
-| 18 | Encoder packet API | `enc_API` |
-| 19 | Rust encoder backend integration and parity | Workspace integration for Rust and Node, end-to-end differential verification |
+| Session | Scope |
+| --- | --- |
+| 17 | Integrate the Rust decoder with the Node entry points |
+| 19 | Integrate the Rust encoder with the production bindings and verify end-to-end parity |
