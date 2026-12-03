@@ -28,6 +28,9 @@
         "-D",
         "warnings"
     ],
+    "rust-analyzer.diagnostics.disabled": [
+        "unresolved-module"
+    ],
     "[rust]": {
         "editor.defaultFormatter": "rust-lang.rust-analyzer",
         "editor.formatOnSave": true
