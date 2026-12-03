@@ -1,4 +1,4 @@
-/* Differential test bridge for the SDK's standard noise shaping quantizer. */
+/* Differential test bridge for the SDK's noise shaping quantizers. */
 
 #include "SKP_Silk_main.h"
 #include <stddef.h>
@@ -29,8 +29,9 @@ _Static_assert(sizeof(SKP_int) == 4 && sizeof(SKP_int32) == 4 && sizeof(SKP_int1
                "NSQ field widths");
 _Static_assert(offsetof(silkr_nsq_control, prediction_q12) % 4 == 0, "NSQ LPC alignment");
 
-void silkr_oracle_nsq_run(SKP_Silk_nsq_state *state, const silkr_nsq_control *input,
-                          const SKP_int16 *weighted, SKP_int8 *pulses, SKP_int frame)
+static SKP_int run_nsq(SKP_Silk_nsq_state *state, const silkr_nsq_control *input,
+                       const SKP_int16 *weighted, SKP_int8 *pulses, SKP_int frame,
+                       SKP_int paths, SKP_int warping_q16)
 {
     SKP_Silk_encoder_state encoder = {0};
     SKP_Silk_encoder_control control = {0};
@@ -44,8 +45,31 @@ void silkr_oracle_nsq_run(SKP_Silk_nsq_state *state, const silkr_nsq_control *in
     control.QuantOffsetType = input->quant_offset;
     SKP_memcpy(control.pitchL, input->pitch_lags, sizeof(control.pitchL));
 
-    SKP_Silk_NSQ(&encoder, &control, state, weighted, pulses, input->nlsf_interp_q2,
-                 input->prediction_q12, input->ltp_q14, input->ar_q13,
-                 input->harmonic_gain_q14, input->tilt_q14, input->lf_shaping_q14,
-                 input->gains_q16, input->lambda_q10, input->ltp_scale_q14);
+    if (paths == 0) {
+        SKP_Silk_NSQ(&encoder, &control, state, weighted, pulses, input->nlsf_interp_q2,
+                     input->prediction_q12, input->ltp_q14, input->ar_q13,
+                     input->harmonic_gain_q14, input->tilt_q14, input->lf_shaping_q14,
+                     input->gains_q16, input->lambda_q10, input->ltp_scale_q14);
+    } else {
+        encoder.nStatesDelayedDecision = paths;
+        encoder.warping_Q16 = warping_q16;
+        SKP_Silk_NSQ_del_dec(&encoder, &control, state, weighted, pulses, input->nlsf_interp_q2,
+                             input->prediction_q12, input->ltp_q14, input->ar_q13,
+                             input->harmonic_gain_q14, input->tilt_q14, input->lf_shaping_q14,
+                             input->gains_q16, input->lambda_q10, input->ltp_scale_q14);
+    }
+    return control.Seed;
+}
+
+void silkr_oracle_nsq_run(SKP_Silk_nsq_state *state, const silkr_nsq_control *input,
+                          const SKP_int16 *weighted, SKP_int8 *pulses, SKP_int frame)
+{
+    run_nsq(state, input, weighted, pulses, frame, 0, 0);
+}
+
+SKP_int silkr_oracle_nsq_del_dec(SKP_Silk_nsq_state *state, const silkr_nsq_control *input,
+                               const SKP_int16 *weighted, SKP_int8 *pulses, SKP_int frame,
+                               SKP_int paths, SKP_int warping_q16)
+{
+    return run_nsq(state, input, weighted, pulses, frame, paths, warping_q16);
 }

@@ -1,4 +1,4 @@
-//! Reference call for the standard noise shaping quantizer.
+//! Reference calls for the standard and delayed decision noise shaping quantizers.
 
 use super::MAX_INTERNAL_SAMPLES;
 
@@ -72,13 +72,69 @@ unsafe extern "C" {
         pulses: *mut i8,
         frame: i32,
     );
+    fn silkr_oracle_nsq_del_dec(
+        state: *mut State,
+        control: *const Control,
+        weighted: *const i16,
+        pulses: *mut i8,
+        frame: i32,
+        paths: i32,
+        warping_q16: i32,
+    ) -> i32;
 }
 
 /// Quantizes one 20 ms frame at a SILK internal rate and mutates the SDK state.
 pub fn run(state: &mut State, control: &Control, weighted: &[i16], pulses: &mut [i8]) {
-    let frame = weighted.len();
+    let frame = validate(state, control, weighted.len(), pulses.len());
+    // SAFETY: The frame, even filter orders, and guarded lags bound all sample
+    // accesses. State matches SKP_Silk_nsq_state, and Control matches the bridge
+    // record, with each LPC row starting at a four-byte-aligned address.
+    unsafe {
+        silkr_oracle_nsq_run(
+            state,
+            control,
+            weighted.as_ptr(),
+            pulses.as_mut_ptr(),
+            frame,
+        )
+    };
+}
+
+/// Quantizes one frame with delayed decisions and returns the winning initial seed.
+pub fn nsq_del_dec(
+    state: &mut State,
+    control: &Control,
+    weighted: &[i16],
+    pulses: &mut [i8],
+    paths: usize,
+    warping_q16: i32,
+) -> i32 {
+    let frame = validate(state, control, weighted.len(), pulses.len());
+    assert!((1..=4).contains(&paths));
+    assert!((0..=i32::from(i16::MAX)).contains(&warping_q16));
+    assert!((0..=3).contains(&control.seed));
+    if control.signal != 0 && state.previous_lag != 0 {
+        assert!(state.previous_lag > (LTP_ORDER / 2) as i32);
+    }
+    // SAFETY: The shared checks bound the frame buffers and LPC/LTP reads.
+    // The path count fits the SDK's stack arrays and every active shaping lag
+    // leaves a nonnegative decision delay, including the carried unvoiced lag.
+    unsafe {
+        silkr_oracle_nsq_del_dec(
+            state,
+            control,
+            weighted.as_ptr(),
+            pulses.as_mut_ptr(),
+            frame,
+            paths as i32,
+            warping_q16,
+        )
+    }
+}
+
+fn validate(state: &State, control: &Control, frame: usize, pulses: usize) -> i32 {
     assert!(matches!(frame, 160 | 240 | 320 | 480));
-    assert_eq!(pulses.len(), frame);
+    assert_eq!(pulses, frame);
     assert_eq!(control.prediction_order, if frame == 160 { 10 } else { 16 });
     assert!((2..=MAX_LPC_ORDER as i32).contains(&control.shaping_order));
     assert_eq!(control.shaping_order % 2, 0);
@@ -118,16 +174,5 @@ pub fn run(state: &mut State, control: &Control, weighted: &[i16], pulses: &mut 
     assert!((0..=2048).contains(&control.lambda_q10));
     assert!((0..=1 << 14).contains(&control.ltp_scale_q14));
 
-    // SAFETY: The frame, even filter orders, and guarded lags bound all sample
-    // accesses. State matches SKP_Silk_nsq_state, and Control matches the bridge
-    // record, with each LPC row starting at a four-byte-aligned address.
-    unsafe {
-        silkr_oracle_nsq_run(
-            state,
-            control,
-            weighted.as_ptr(),
-            pulses.as_mut_ptr(),
-            frame,
-        )
-    };
+    frame
 }
