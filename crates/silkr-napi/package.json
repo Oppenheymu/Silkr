@@ -9,14 +9,14 @@
     "url": "https://github.com/Oppenheymu/Silkr.git",
     "directory": "crates/silkr-napi"
   },
-  "main": "index.cjs",
-  "types": "index.d.ts",
+  "main": "lib/index.cjs",
+  "types": "lib/index.d.ts",
   "files": [
-    "index.cjs",
-    "native.cjs",
-    "native.d.cts",
-    "index.d.ts",
-    "silkr.*.node",
+    "lib/index.cjs",
+    "lib/native.cjs",
+    "lib/native.d.cts",
+    "lib/index.d.ts",
+    "lib/silkr.*.node",
     "NOTICE"
   ],
   "engines": {
@@ -32,7 +32,7 @@
       "x86_64-apple-darwin",
       "aarch64-apple-darwin"
     ],
-    "dtsHeaderFile": "bindings-header.d.ts"
+    "dtsHeaderFile": "lib/bindings-header.d.ts"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.11.1",
@@ -40,7 +40,7 @@
     "typescript": "~5.9.3"
   },
   "scripts": {
-    "build": "napi build --release --platform --package silkr-napi --output-dir . --js native.cjs --dts native.d.cts",
+    "build": "napi build --release --platform --package silkr-napi --output-dir lib --js native.cjs --dts native.d.cts",
     "pack:release": "napi create-npm-dirs --npm-dir artifacts/npm-platforms && napi artifacts --npm-dir artifacts/npm-platforms --output-dir artifacts/native && node scripts/pack-npm.ts",
     "test:package": "node scripts/test-npm-install.ts",
     "typecheck": "tsc --noEmit",
@@ -49,8 +49,8 @@
   },
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.cjs"
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.cjs"
     }
   }
 }

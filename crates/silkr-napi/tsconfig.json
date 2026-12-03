@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["index.d.ts", "native.d.cts", "tests/**/*.ts", "scripts/**/*.ts"]
+  "include": ["lib/index.d.ts", "lib/native.d.cts", "tests/**/*.ts", "scripts/**/*.ts"]
 }

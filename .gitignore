@@ -2,5 +2,5 @@
 /artifacts/
 /crates/silkr-napi/node_modules/
 /crates/silkr-napi/artifacts/
-/crates/silkr-napi/*.node
-/crates/silkr-napi/native.cjs
+/crates/silkr-napi/lib/*.node
+/crates/silkr-napi/lib/native.cjs

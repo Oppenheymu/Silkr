@@ -53,7 +53,7 @@ jobs:
           npm run build
           npm run typecheck
           npm test
-          git diff --exit-code -- native.d.cts
+          git diff --exit-code -- lib/native.d.cts
 
   musl:
     name: Linux musl
@@ -76,4 +76,4 @@ jobs:
             npm run typecheck
             npm test
           '
-          git diff --exit-code -- crates/silkr-napi/native.d.cts
+          git diff --exit-code -- crates/silkr-napi/lib/native.d.cts

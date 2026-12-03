@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 interface RepositoryField {
   readonly type: string
@@ -146,14 +146,16 @@ for (const platform of platforms) {
 
 const mainDirectory = 'artifacts/npm-main'
 mkdirSync(mainDirectory, { recursive: true })
-const files = ['index.cjs', 'native.cjs', 'native.d.cts', 'index.d.ts', 'NOTICE'] as const
+const files = ['lib/index.cjs', 'lib/native.cjs', 'lib/native.d.cts', 'lib/index.d.ts', 'NOTICE'] as const
 for (const file of new Set<string>([...files, ...packageDocs])) {
-  const source = file === 'native.cjs'
-    ? join('artifacts/native', file)
+  const source = file === 'lib/native.cjs'
+    ? join('artifacts/native', 'native.cjs')
     : rootDocSet.has(file)
       ? join(repoRoot, file)
       : file
-  copyFileSync(source, join(mainDirectory, file))
+  const destinationPath = join(mainDirectory, file)
+  mkdirSync(dirname(destinationPath), { recursive: true })
+  copyFileSync(source, destinationPath)
 }
 const { napi: _napi, scripts: _scripts, devDependencies: _devDependencies, ...runtime } = manifest
 writeJson(join(mainDirectory, 'package.json'), { ...runtime, files, optionalDependencies, publishConfig })
