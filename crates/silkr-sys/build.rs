@@ -49,6 +49,7 @@ fn main() -> io::Result<()> {
         println!("cargo:rerun-if-changed=src/oracle_lpc_dec.c");
         println!("cargo:rerun-if-changed=src/oracle_lpc_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_nlsf_enc.c");
+        println!("cargo:rerun-if-changed=src/oracle_nsq.c");
         println!("cargo:rerun-if-changed=src/oracle_pitch_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_pred_enc.c");
         println!("cargo:rerun-if-changed=src/oracle_resampler.c");
@@ -65,6 +66,7 @@ fn main() -> io::Result<()> {
             "src/oracle_lpc_dec.c",
             "src/oracle_lpc_enc.c",
             "src/oracle_nlsf_enc.c",
+            "src/oracle_nsq.c",
             "src/oracle_pitch_enc.c",
             "src/oracle_pred_enc.c",
             "src/oracle_resampler.c",
