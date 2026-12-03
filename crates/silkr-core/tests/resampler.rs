@@ -1,7 +1,7 @@
 use silkr_core::fixed;
 use silkr_sys::oracle::resampler as sdk;
 
-// Compile the production sources while the codec callers are pending.
+// Compile the private resampler for direct SDK parity checks.
 #[path = "../src/resampler/mod.rs"]
 mod resampler;
 
@@ -114,11 +114,11 @@ fn short_chunks_and_filter_clear_match_sdk() {
                 format_args!("{input_rate} to {output_rate}, length {len}"),
             );
         }
-        actual.clear();
+        actual = Resampler::new(input_rate, output_rate).unwrap();
         expected.clear();
         let input = mixed_pcm(input_rate, 2, input_rate as usize / 50, &mut seed);
-        compare_chunk(&mut actual, &mut expected, &input, "after clear");
-        actual.clear();
+        compare_chunk(&mut actual, &mut expected, &input, "after reset");
+        actual = Resampler::new(input_rate, output_rate).unwrap();
         compare_chunk(&mut actual, &mut fresh, &input, "fresh state");
     }
 }

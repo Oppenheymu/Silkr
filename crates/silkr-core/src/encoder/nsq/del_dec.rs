@@ -11,13 +11,15 @@ use super::{
     state::{DECISION_DELAY, LPC_BUFFER_LENGTH, LPC_HISTORY_LENGTH, LtpScratch, scale_short_term},
 };
 use crate::codec::{
-    define::{LTP_ORDER, MAX_FRAME_LENGTH, MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, NB_SUBFR},
+    define::{
+        LTP_ORDER, MAX_DEL_DEC_STATES, MAX_FRAME_LENGTH, MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH,
+        NB_SUBFR,
+    },
     state::SignalType,
 };
 use crate::dsp::prediction::scale_to_pcm;
 use crate::fixed::{add32, smulww};
 
-const MAX_DEL_DEC_STATES: usize = 4;
 const DECISION_MASK: usize = DECISION_DELAY - 1;
 const EXPIRED_PATH_PENALTY_Q10: i32 = i32::MAX >> 4;
 

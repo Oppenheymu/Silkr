@@ -9,14 +9,13 @@ use crate::codec::{
     define::{MAX_FRAME_LENGTH, NO_LBRR_THRESHOLD},
     state::DecodeParameters,
 };
+use crate::options::MAX_API_FRAME_LENGTH;
 use crate::resampler::Resampler;
 use crate::{
     Container, DecodeOptions, Error, InternalSampleRate, MAX_FRAMES_PER_PACKET, Packet, SampleRate,
 };
 
 use super::{frame, packet::read_frames, state::DecoderState};
-
-const MAX_FRAME_SAMPLES: usize = SampleRate::Hz48000.samples_per_frame();
 
 /// An independent pure Rust SILK v3 decoder with a fixed PCM output rate.
 pub struct Decoder {
@@ -65,7 +64,7 @@ impl Decoder {
         }
 
         let mut next = self.history.clone();
-        let mut output = [0; MAX_FRAME_SAMPLES * MAX_FRAMES_PER_PACKET];
+        let mut output = [0; MAX_API_FRAME_LENGTH * MAX_FRAMES_PER_PACKET];
         let samples = self.options.sample_rate.samples_per_frame();
         let count = if packet.payload.is_empty() {
             next.decode_frame(

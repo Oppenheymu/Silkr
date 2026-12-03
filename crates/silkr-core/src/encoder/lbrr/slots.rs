@@ -1,4 +1,4 @@
-//! Encoder LBRR slots retained across packets.
+//! Encoder redundancy slots retained across packets.
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.

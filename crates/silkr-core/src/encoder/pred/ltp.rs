@@ -37,7 +37,6 @@ pub(crate) type Weights = [[i32; MATRIX_LEN]; NB_SUBFR];
 pub(crate) struct Analysis {
     pub(crate) taps_q14: Taps,
     pub(crate) weights: Weights,
-    pub(crate) correlation_shifts: [u32; NB_SUBFR],
     pub(crate) coding_gain_q7: i32,
 }
 
@@ -47,7 +46,7 @@ pub(crate) fn analyze(
     lags: &[usize; NB_SUBFR],
     weights_q15: &[i32; NB_SUBFR],
     subframe_length: usize,
-) -> Analysis {
+) -> (Analysis, [u32; NB_SUBFR]) {
     let mut taps_q14 = [[0; LTP_ORDER]; NB_SUBFR];
     let mut weights = [[0; MATRIX_LEN]; NB_SUBFR];
     let mut correlation_shifts = [0; NB_SUBFR];
@@ -116,12 +115,14 @@ pub(crate) fn analyze(
     let coding_gain_q7 = smulbb(3, lin2log(ratio_q16) - (16 << 7));
     smooth(&mut taps_q14, center_weights, correlation_shifts, max_shift);
 
-    Analysis {
-        taps_q14,
-        weights,
+    (
+        Analysis {
+            taps_q14,
+            weights,
+            coding_gain_q7,
+        },
         correlation_shifts,
-        coding_gain_q7,
-    }
+    )
 }
 
 fn smooth(taps: &mut Taps, weights: [i32; NB_SUBFR], shifts: [u32; NB_SUBFR], max_shift: u32) {

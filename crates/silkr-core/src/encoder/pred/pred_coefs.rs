@@ -81,7 +81,7 @@ pub(crate) fn find_pred_coefs(
     let mut coding_gain_q7 = 0;
     let voiced = if let Some(lags) = pitch_lags {
         let weights_q15 = inverse_gains_q16.map(|gain| smulwb(gain, gain) >> 1);
-        let analysis = ltp::analyze(pitch_residual, &lags, &weights_q15, subframe);
+        let (analysis, _) = ltp::analyze(pitch_residual, &lags, &weights_q15, subframe);
         ltp_q14 = analysis.taps_q14;
         coding_gain_q7 = analysis.coding_gain_q7;
         let rate_weight_q8 = match settings.rate {

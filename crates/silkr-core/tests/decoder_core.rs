@@ -15,8 +15,6 @@ mod codec_state;
 mod decoder {
     #[path = "../../src/decoder/cng.rs"]
     pub(crate) mod cng;
-    #[path = "../../src/decoder/lbrr.rs"]
-    pub(crate) mod lbrr;
     #[path = "../../src/decoder/plc.rs"]
     pub(crate) mod plc;
     #[path = "../../src/decoder/prediction.rs"]
@@ -40,6 +38,8 @@ mod define;
 mod dsp;
 #[path = "decoder_core/harness.rs"]
 mod harness;
+#[path = "../src/encoder/lbrr/slots.rs"]
+mod lbrr;
 #[expect(
     dead_code,
     reason = "the decoder tests start after frame parameter reconstruction"
@@ -65,13 +65,12 @@ mod tables {
 }
 
 use decoder::{
-    cng,
-    lbrr::{self, LbrrSlot, LbrrUsage},
-    plc,
+    cng, plc,
     synthesis::{SynthesisError, decode_core},
 };
 use define::*;
 use harness::{Harness, to_rust_control};
+use lbrr::{LbrrSlot, LbrrUsage};
 
 const RATES: [InternalSampleRate; 4] = [
     InternalSampleRate::Hz8000,

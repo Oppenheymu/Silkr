@@ -3,7 +3,7 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use super::{MAX_LOOKAHEAD_MS, Parameters, SUBFRAME_MS, Settings, scale_gain};
+use super::{LOOKAHEAD_MS, Parameters, SUBFRAME_MS, Settings, scale_gain};
 use crate::InternalSampleRate;
 use crate::codec::define::{MAX_LPC_ORDER, NB_SUBFR, PITCH_WHITE_NOISE_FRACTION, UNITY_Q16};
 use crate::dsp::{
@@ -22,7 +22,7 @@ use crate::lpc::{
 };
 
 const MAX_WINDOW: usize =
-    (SUBFRAME_MS + 2 * MAX_LOOKAHEAD_MS) * (InternalSampleRate::Hz24000.hz() as usize / 1000);
+    (SUBFRAME_MS + 2 * LOOKAHEAD_MS) * (InternalSampleRate::Hz24000.hz() as usize / 1000);
 const UNITY_Q24: i32 = 1 << 24;
 const COEFFICIENT_LIMIT_Q24: i32 = fix_const(3.999, 24);
 

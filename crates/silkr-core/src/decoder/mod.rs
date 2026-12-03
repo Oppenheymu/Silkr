@@ -4,8 +4,6 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 mod cng;
-#[expect(dead_code, reason = "LBRR reset is consumed by the session 17 encoder")]
-pub(crate) mod lbrr;
 mod plc;
 mod state;
 mod synthesis;

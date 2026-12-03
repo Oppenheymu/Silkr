@@ -1,5 +1,7 @@
 use crate::Error;
 
+pub(crate) const MAX_API_FRAME_LENGTH: usize = SampleRate::Hz48000.samples_per_frame();
+
 /// A supported mono PCM sample rate.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(u32)]

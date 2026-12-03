@@ -22,7 +22,8 @@ pub(crate) use analysis::Estimate;
 use analysis::{Search, estimate};
 
 pub(crate) const LOOKAHEAD_MS: usize = 2;
-const MAX_LOOKAHEAD: usize = LOOKAHEAD_MS * InternalSampleRate::Hz24000.hz() as usize / 1000;
+pub(crate) const MAX_LOOKAHEAD: usize =
+    LOOKAHEAD_MS * InternalSampleRate::Hz24000.hz() as usize / 1000;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Settings {

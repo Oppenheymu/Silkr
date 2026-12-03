@@ -52,10 +52,6 @@ impl Resampler {
         })
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.delays = Delays::default();
-    }
-
     /// Returns the output span required by one call with the given input length.
     pub(crate) fn output_len(&self, input_len: usize) -> Result<usize, ResampleError> {
         match &self.outer {

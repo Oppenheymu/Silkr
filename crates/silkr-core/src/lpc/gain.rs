@@ -10,7 +10,7 @@ use crate::tables::gain::{DELTA_GAIN_CDF, GAIN_CDF};
 
 const MIN_GAIN_DB: i32 = 6;
 const MAX_GAIN_DB: i32 = 86;
-const MAX_GAIN_INDEX: i32 = GAIN_CDF[0].len() as i32 - 2;
+pub(crate) const MAX_GAIN_INDEX: i32 = GAIN_CDF[0].len() as i32 - 2;
 const MIN_DELTA_GAIN: i32 = -4;
 const MAX_DELTA_GAIN: i32 = MIN_DELTA_GAIN + DELTA_GAIN_CDF.len() as i32 - 2;
 const OFFSET_Q7: i32 = MIN_GAIN_DB * 128 / 6 + 16 * 128;

@@ -21,6 +21,7 @@ pub(crate) const DEC_HP_ORDER: usize = 2;
 pub(crate) const LPC_COEFFICIENT_SETS: usize = 2;
 pub(crate) const SIGNAL_TYPE_COUNT: usize = 2;
 pub(crate) const MAX_LBRR_DELAY: usize = 2;
+pub(crate) const MAX_DEL_DEC_STATES: usize = 4;
 pub(crate) const NO_LBRR_THRESHOLD: usize = 10;
 pub(crate) const BWE_AFTER_LOSS_Q16: i32 = 63570;
 pub(crate) const PLC_NOISE_LENGTH: usize = 128;

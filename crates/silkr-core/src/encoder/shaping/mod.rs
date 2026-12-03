@@ -15,7 +15,7 @@ use crate::fixed::{fix_const, smulww};
 use crate::{Complexity, InternalSampleRate};
 
 const SUBFRAME_MS: usize = FRAME_DURATION_MS as usize / NB_SUBFR;
-const MAX_LOOKAHEAD_MS: usize = 5;
+pub(crate) const LOOKAHEAD_MS: usize = 5;
 const INPUT_TILT_Q26: i32 = fix_const(0.05_f32 as f64, 26);
 const HIGH_RATE_INPUT_TILT_Q12: i32 = fix_const(0.1, 12);
 const UNITY_Q14: i32 = 1 << 14;
@@ -24,10 +24,10 @@ const WARPING_PER_KHZ_Q16: i32 = fix_const(0.015, 16);
 #[derive(Clone, Copy)]
 pub(crate) struct Settings {
     rate_khz: usize,
-    order: usize,
+    pub(super) order: usize,
     lookahead: usize,
     subframe: usize,
-    warping_q16: i32,
+    pub(super) warping_q16: i32,
 }
 
 impl Settings {
@@ -35,8 +35,8 @@ impl Settings {
         let rate_khz = rate.hz() as usize / 1000;
         let (order, lookahead_ms, warping_q16) = match complexity {
             Complexity::Low => (8, 3, 0),
-            Complexity::Medium => (12, MAX_LOOKAHEAD_MS, WARPING_PER_KHZ_Q16),
-            Complexity::High => (MAX_LPC_ORDER, MAX_LOOKAHEAD_MS, WARPING_PER_KHZ_Q16),
+            Complexity::Medium => (12, LOOKAHEAD_MS, WARPING_PER_KHZ_Q16),
+            Complexity::High => (MAX_LPC_ORDER, LOOKAHEAD_MS, WARPING_PER_KHZ_Q16),
         };
         Self {
             rate_khz,

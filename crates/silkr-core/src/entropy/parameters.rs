@@ -107,9 +107,13 @@ impl<'a> ParameterEncoder<'a> {
         Ok(())
     }
 
+    pub(crate) fn byte_length(&self) -> Result<usize, RangeError> {
+        Ok(self.coder.bit_length()?.div_ceil(8))
+    }
+
     /// Finishes the arithmetic payload. The caller may append the indicated LBRR packet.
     pub(crate) fn finish(self) -> Result<usize, RangeError> {
-        self.coder.bit_length()?;
+        self.byte_length()?;
         if !self.history.ended {
             return Err(RangeError::DecoderCheckFailed);
         }

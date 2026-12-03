@@ -25,17 +25,17 @@ fn ltp_analysis_and_filter_match_on_noise_silence_and_full_scale_pcm() {
                 }
                 let expected =
                     sdk::find_ltp(pcm, &lags.map(|lag| lag as i32), &weights_q15, subframe);
-                let actual = ltp::analyze(pcm, &lags, &weights_q15, subframe);
+                let (actual, correlation_shifts) = ltp::analyze(pcm, &lags, &weights_q15, subframe);
                 let label = (subframe, offset, case);
                 assert_eq!(actual.taps_q14, expected.taps_q14, "{label:?}");
                 assert_eq!(actual.weights, expected.weights, "{label:?}");
                 assert_eq!(
-                    actual.correlation_shifts,
+                    correlation_shifts,
                     expected.shifts.map(|shift| shift as u32),
                     "{label:?}"
                 );
                 assert_eq!(actual.coding_gain_q7, expected.coding_gain_q7, "{label:?}");
-                observed_shift |= actual.correlation_shifts.iter().any(|&shift| shift > 0);
+                observed_shift |= correlation_shifts.iter().any(|&shift| shift > 0);
 
                 let mut actual_pcm = vec![0; NB_SUBFR * (subframe + order)];
                 let mut expected_pcm = actual_pcm.clone();
