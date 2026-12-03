@@ -22,20 +22,20 @@ state with its stage, limit Rust files to about 300 lines, and use private or
 `pub(crate)` helpers. Reserve crate-root exports for the codec and container API.
 The `resampler` processes caller-supplied PCM and retains the filter delays.
 
-`codec/define` centralizes shared codec limits. `codec/state` describes the
-quantized frame parameters and decoded metadata. `entropy` owns per-packet
-arithmetic state and returns quantized indices and excitation to the codec.
-It maps LTP vectors and scaling from the existing tables. Decoder synthesis
-owns reconstruction and state carried between packets.
+`codec/define` centralizes codec limits. `codec/state` describes quantized
+parameters and decoded metadata. `entropy` owns packet-local arithmetic state
+and maps indices to excitation, LTP vectors, and scaling. Decoder synthesis
+owns reconstruction and history between packets.
 
 `lpc` owns Burg and Schur analysis, reflection conversion, both directions of
 LPC and NLSF conversion, and synthesis with caller-owned Q14 history.
-Encoder LPC analysis selects interpolation by residual energy and shares NLSF
-codebook selection, stabilization, and interpolation with decoding.
-`dsp` owns autocorrelation, lagged correlation matrices, and the LDL solver.
-Pitch search shares contour ROM with reconstruction and updates LTP correlation.
+Encoder LPC analysis shares NLSF codebooks and interpolation with decoding.
+`dsp` owns correlations and LDL. Pitch search shares contour ROM with reconstruction.
 `encoder/vad` retains band energy and noise history. `encoder/bandwidth` retains
-filter, detector, and bitrate history. Codec control applies rate changes and resets LP.
+filter, detector, and bitrate history.
+`encoder/shaping` uses VAD and pitch controls to derive Q13 AR taps and shaping
+gains. Analysis carries smoothed controls. The prefilter carries warped LPC,
+harmonic, and low-frequency filter history into the next frame.
 `encoder/pred` takes the pitch residual and lags, PCM history, and shaping gains.
 It returns quantized LTP and LPC controls, scaled residual energies, and processed
 gains. The caller retains NLSF, LTP scale, and gain index history across frames.

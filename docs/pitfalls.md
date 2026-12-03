@@ -2,8 +2,7 @@
 
 Keep this list within 60 lines and verify operations against the C source.
 
-- Use `fixed` for wrapping and saturation. SDK rounded shifts break ties toward
-  positive infinity. Plain shifts mask counts. Rounded helpers cover all counts.
+- Use `fixed` for wrap, saturation, and masked shifts. Rounded shifts break ties upward.
 - `SMULWB` treats the low halfword of its second operand as signed. Full-word
   products use an `i64` intermediate before the prescribed shift and narrowing.
 - `abs32` wraps at `i32::MIN`. `div32` takes a nonzero divisor, truncates toward
@@ -11,8 +10,7 @@ Keep this list within 60 lines and verify operations against the C source.
 - SDK energy accumulation peels a halfword at addresses congruent to 2 modulo 4.
   Preserve pairing, logical shifts, and headroom. The bridge returns zeros for
   empty input because the SDK alignment prologue can read before checking length.
-- The sigmoid saturates before taking the magnitude of `i32::MIN`. The C
-  bridge supplies the negative clipping threshold for that boundary.
+- Clip the sigmoid before taking the magnitude of `i32::MIN`.
 - The analysis filter bank processes complete pairs. Streaming callers carry any
   trailing sample forward. Use disjoint filter buffers or a tested in-place API.
 - The resampler carries filter delays across calls and restarts its Q16 phase
@@ -50,10 +48,12 @@ Keep this list within 60 lines and verify operations against the C source.
   caps its logarithm. Gain limiting keeps each residual energy's signed Q.
 - LTP scales the LDL-loaded matrix and smooths using the correlation shift.
   Update scale history for every voiced frame and use loss thresholds on packet starts.
-- VAD carries full energy from the last subframe and adds half of the current
-  lookahead energy. SWB filters at most one frame but counts the full input.
-- LP tap interpolation averages at exactly half scale and interpolates from the
-  upper tap above half scale to fit the signed Q16 multiplier operand.
+- VAD carries full last-subframe energy and adds half of the current lookahead.
+  SWB filters at most one frame but counts the full input.
+- LP tap interpolation averages at half scale and starts from the upper tap above half scale.
+- Shaping analysis adds a coding-quality offset to nonzero warping. The
+  prefilter uses base warping and reads the two packed LF Q14 taps as signed.
+- An unvoiced prefilter frame uses the carried lag, then stores the current last lag.
 - Only voiced subframes advance the LTP position. Rewhitening checks span and order.
 - Rate changes clear PCM and LPC history prefixes and restart output resampling.
   PLC and CNG reset on use. After reset, PLC skips taps past the LTP allocation

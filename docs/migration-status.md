@@ -1,7 +1,6 @@
 # Rust codec migration
 
-The Rust decoder is available in `silkr-core`. The vendored SDK supplies the
-encoder and the Node decoder backend. Keep this checklist within 90 lines.
+The vendored SDK supplies the production encoder and Node decoder. Limit this checklist to 90 lines.
 
 ## Completed
 
@@ -60,6 +59,9 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
   `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, and `control_audio_bandwidth`.
   Oracle parity covers VAD outputs and history, filter PCM, SWB and WB detection,
   and rate decisions through both cutoff transitions in a 640-frame stream.
+- Session 12 `encoder/shaping` ports `noise_shape_analysis_FIX` and `prefilter_FIX`.
+  C parity covers every shaping parameter, weighted PCM, and filter history over
+  four bandwidths, three complexities, and three bitrates per bandwidth.
 - The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
 
 ## Staged module consumers
@@ -70,7 +72,7 @@ encoder and the Node decoder backend. Keep this checklist within 90 lines.
 | `pitch::encode` | 17 frame processing runs the estimator and commits lag history |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
 | `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
-| `lpc::bandwidth`, `lpc::pred_gain`, `lpc::reflection`, `dsp::correlation` | 13 noise shaping |
+| `encoder::shaping` | 14 noise shaping quantizers consume synthesis controls, 17 frame processing runs analysis and prefiltering |
 | `encoder::pred` and its LPC and LDL dependencies | 17 frame processing runs prediction and gain processing after pitch and noise shaping |
 | `lpc::gain` | 17 LBRR gain reconstruction |
 | `decoder::lbrr` | 17 encoder frame and packet-size changes |
@@ -81,7 +83,6 @@ The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 13 | `encoder/shaping` prefilter and noise shaping | `prefilter_FIX`, `noise_shape_analysis_FIX` |
 | 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |
 | 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX` |
 | 17 | Node decoder backend switch | Integrate the Rust decoder with the Node entry points |
