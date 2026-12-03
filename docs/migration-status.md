@@ -55,13 +55,13 @@ The vendored SDK supplies the production encoder and Node decoder. Limit this ch
   `process_gains_FIX`, `residual_energy_FIX`, and `residual_energy16_FIX`.
   C parity covers both signal types, all LTP codebooks, and three bitrates per
   internal rate at each complexity, including packet history and interpolation.
-- Session 11 `encoder/vad` and `encoder/bandwidth` port `VAD`, `detect_SWB_input`,
-  `HP_variable_cutoff_FIX`, `LP_variable_cutoff`, and `control_audio_bandwidth`.
-  Oracle parity covers VAD outputs and history, filter PCM, SWB and WB detection,
-  and rate decisions through both cutoff transitions in a 640-frame stream.
+- Session 11 ports VAD, SWB detection, HP and LP cutoff, and bandwidth control.
+  C parity covers VAD history, filter PCM, SWB and WB detection, and both cutoff transitions over 640 frames.
 - Session 12 `encoder/shaping` ports `noise_shape_analysis_FIX` and `prefilter_FIX`.
-  C parity covers every shaping parameter, weighted PCM, and filter history over
-  four bandwidths, three complexities, and three bitrates per bandwidth.
+  C parity covers shaping parameters, weighted PCM, and filter history at four rates, three complexities, and three bitrates per rate.
+- Session 13 `encoder/nsq` ports `NSQ` and its shared state. The oracle compares
+  every pulse, reconstructed sample, and state field over continuous frames
+  with signal changes, gain extremes, and different LPC and shaping orders.
 - The unused ARM OABI wrapper `SKP_DIV32_arm` is covered by `fixed::div32`.
 
 ## Staged module consumers
@@ -72,7 +72,7 @@ The vendored SDK supplies the production encoder and Node decoder. Limit this ch
 | `pitch::encode` | 17 frame processing runs the estimator and commits lag history |
 | `resampler::Resampler` | 17 encoder codec control, 18 encoder API |
 | `entropy` and `codec/state` | 17 encoder frames and LBRR, 18 encoder API |
-| `encoder::shaping` | 14 noise shaping quantizers consume synthesis controls, 17 frame processing runs analysis and prefiltering |
+| `encoder::shaping` and `encoder::nsq` | 14 delayed decision reuses NSQ state, scaling, and feedback. 17 runs shaping and chooses a quantizer |
 | `encoder::pred` and its LPC and LDL dependencies | 17 frame processing runs prediction and gain processing after pitch and noise shaping |
 | `lpc::gain` | 17 LBRR gain reconstruction |
 | `decoder::lbrr` | 17 encoder frame and packet-size changes |
@@ -83,7 +83,7 @@ The C file stems are relative to `vendor/silk/src/SKP_Silk_*.c`.
 
 | Session | Rust modules and scope | SDK C file stems |
 | --- | --- | --- |
-| 14 | `encoder/nsq` noise shaping quantizers | `NSQ`, `NSQ_del_dec` |
+| 14 | `encoder/nsq` delayed decision quantizer | `NSQ_del_dec` |
 | 17 | `encoder` frame processing, codec control, and redundancy | `init_encoder_FIX`, `control_codec_FIX`, `encode_frame_FIX` |
 | 17 | Node decoder backend switch | Integrate the Rust decoder with the Node entry points |
 | 18 | Encoder packet API | `enc_API` |

@@ -34,16 +34,14 @@ Keep this list within 60 lines and verify operations against the C source.
 - NLSF beam search keeps the first tie. Add fluctuation costs from stabilized
   and previous quantized NLSFs with saturation. LPC interpolation compares
   energies at a common scale after omitting each subframe's history prefix.
-- Lagged correlations shift each sample product before accumulation. The Gram
-  matrix removes history before applying the requested shift floor. LDL adds
-  its retry load to every diagonal and restarts factorization.
+- Lagged correlations shift each product before summing. The Gram matrix removes history
+  before applying the shift floor. LDL loads every diagonal and restarts on retry.
 - Pitch uses arithmetic shifts at each rate, sizing headroom from the peak
   square and treating a clipped peak as 32768. Stage 1 uses 40-sample windows
   at 4 kHz and sizes headroom for 80 samples. Stage 2 reads convolution marks at
   `lag + 1` for centers and `lag + 2` for correlation windows.
-- Stage 3 anchors contour offsets at the clipped search start, removes old
-  energy before saturating the new term, and shifts each subframe sum by two
-  before combining. The first sine-window recurrence adds one in Q16.
+- Stage 3 anchors contours at the clipped start, removes old energy before saturating
+  the new term, and shifts each subframe sum by two. The first sine-window recurrence adds one in Q16.
 - Carry the full gain index across conditional frames. The gain reconstructor
   caps its logarithm. Gain limiting keeps each residual energy's signed Q.
 - LTP scales the LDL-loaded matrix and smooths using the correlation shift.
@@ -54,7 +52,9 @@ Keep this list within 60 lines and verify operations against the C source.
 - Shaping analysis adds a coding-quality offset to nonzero warping. The
   prefilter uses base warping and reads the two packed LF Q14 taps as signed.
 - An unvoiced prefilter frame uses the carried lag, then stores the current last lag.
-- Only voiced subframes advance the LTP position. Rewhitening checks span and order.
-- Rate changes clear PCM and LPC history prefixes and restart output resampling.
-  PLC and CNG reset on use. After reset, PLC skips taps past the LTP allocation
-  when the lag is smaller than half the tap count.
+- Decoder LTP advances only for voiced synthesis. Rewhitening checks span and order.
+- Rate changes clear PCM and LPC prefixes and restart resampling. PLC and CNG
+  reset on use. PLC skips taps past the allocation after a reset with a short lag.
+- NSQ moves the newest PCM and shaping frame into the history prefix. Each gain
+  change rescales one frame's worth of Q10 shaping history up to the write index.
+- NSQ starts dither from the frame seed and adds each signed pulse after reconstruction.
