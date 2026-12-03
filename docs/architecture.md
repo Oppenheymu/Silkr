@@ -37,8 +37,8 @@ harmonic, and low-frequency filter history into the next frame.
 `encoder/pred` takes the pitch residual and lags, PCM history, and shaping gains.
 It returns quantized LTP and LPC controls, scaled residual energies, and processed
 gains. The caller retains NLSF, LTP scale, and gain index history across frames.
-`encoder/nsq` quantizes prefiltered PCM into pulses and retains reconstructed speech.
-The delayed decision port will reuse its state, rewhitening, gain scaling, and feedback.
+`encoder/nsq` shares persistent history, rewhitening, gain scaling, and feedback
+between the standard and stack-based delayed decision quantizers.
 
 `Decoder` processes one borrowed packet at a time with packet-local entropy
 state and persistent synthesis, PLC, CNG, high-pass, and resampler history.
