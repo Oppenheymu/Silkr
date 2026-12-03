@@ -1,7 +1,7 @@
 /* Differential bridge for the Skype SILK SDK 1.0.9 decoder. */
 #include "SKP_Silk_main.h"
 #include "SKP_Silk_PLC.h"
-#include "oracle_decode_frame.h"
+#include "decode_frame.h"
 
 /* Pointer-free snapshot. Buffer sizes and native state types come from the SDK. */
 typedef struct {

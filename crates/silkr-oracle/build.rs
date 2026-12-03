@@ -32,27 +32,27 @@ fn build_oracle() -> io::Result<()> {
         .files(files);
 
     // The SDK API oracle uses the shim's encoder and state constructors.
-    println!("cargo:rerun-if-changed=src/shim.c");
-    build.file("src/shim.c");
-    println!("cargo:rerun-if-changed=src/oracle_decode_frame.h");
+    println!("cargo:rerun-if-changed=csrc/shim.c");
+    build.file("csrc/shim.c");
+    println!("cargo:rerun-if-changed=csrc/decode_frame.h");
     for bridge in [
-        "src/oracle_dec_api.c",
-        "src/oracle_decode_frame.c",
-        "src/oracle_decoder_core.c",
-        "src/oracle_encoder.c",
-        "src/oracle_dsp.c",
-        "src/oracle_entropy.c",
-        "src/oracle_fixed.c",
-        "src/oracle_lpc_dec.c",
-        "src/oracle_lpc_enc.c",
-        "src/oracle_nlsf_enc.c",
-        "src/oracle_nsq.c",
-        "src/oracle_pitch_enc.c",
-        "src/oracle_pred_enc.c",
-        "src/oracle_resampler.c",
-        "src/oracle_shaping.c",
-        "src/oracle_tables.c",
-        "src/oracle_vad_bw.c",
+        "csrc/dec_api.c",
+        "csrc/decode_frame.c",
+        "csrc/decoder_core.c",
+        "csrc/dsp.c",
+        "csrc/encoder.c",
+        "csrc/entropy.c",
+        "csrc/fixed.c",
+        "csrc/lpc_dec.c",
+        "csrc/lpc_enc.c",
+        "csrc/nlsf_enc.c",
+        "csrc/nsq.c",
+        "csrc/pitch_enc.c",
+        "csrc/pred_enc.c",
+        "csrc/resampler.c",
+        "csrc/shaping.c",
+        "csrc/tables.c",
+        "csrc/vad_bw.c",
     ] {
         println!("cargo:rerun-if-changed={bridge}");
         build.file(bridge);

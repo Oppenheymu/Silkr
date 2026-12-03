@@ -1,5 +1,5 @@
 /* Differential bridge for SKP_Silk_decode_frame. */
-#include "oracle_decode_frame.h"
+#include "decode_frame.h"
 
 SKP_int silkr_oracle_check_frame(const SKP_Silk_decoder_state *decoder, const SKP_uint8 *payload,
                                 SKP_int length, SKP_int *termination) {

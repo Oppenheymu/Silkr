@@ -1,6 +1,6 @@
 /* Differential bridge for the Skype SILK SDK's public decoder API. */
 #include "SKP_Silk_SDK_API.h"
-#include "oracle_decode_frame.h"
+#include "decode_frame.h"
 
 SKP_int silkr_oracle_sdk_decode(void *state, SKP_int rate, const SKP_uint8 *payload, SKP_int length,
                                SKP_int16 *pcm, SKP_int *written, SKP_int *metadata) {
