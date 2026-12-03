@@ -5,14 +5,17 @@ Keep this guide within 60 lines. Track the sequence in [migration-status.md](mig
 ## Crate boundaries
 
 - `silkr-core` owns framing, configuration, errors, and the Rust codec. It
-  uses `no_std` with `alloc`, forbids unsafe code, and has no native dependency.
-- `silkr-sys` is an internal test crate. Its `oracle` feature compiles the
-  vendored Skype SILK SDK 1.0.9 and exposes reference calls for differential
-  tests. C FFI and the associated safety invariants belong here.
-- `silkr-napi` calls `silkr-core` for encoding, decoding, and duration. Sync
-  calls read the input view directly. Async calls snapshot the input before
-  dispatching to libuv. Each call owns its codec state. Production builds of
-  the core and Node addon require no C compiler.
+  uses `no_std` with `alloc`, forbids unsafe code, and has zero external
+  dependencies.
+- `silkr-napi` (`crates/silkr-napi`) calls `silkr-core` for encoding, decoding,
+  and duration, and owns the npm package manifest, TypeScript definitions, tests,
+  and release scripts. Sync calls read the input view directly. Async calls
+  snapshot the input before dispatching to libuv. Each call owns its codec state.
+  Production builds of the core and Node addon require no C compiler.
+- `silkr-oracle` (`crates/silkr-oracle`, unpublished and excluded from
+  `default-members`) compiles the vendored Skype SILK SDK 1.0.9 under
+  `crates/silkr-oracle/vendor/silk/` and hosts all differential parity tests
+  against `silkr-core`. C FFI and the associated safety invariants belong here.
 
 ## Rust modules
 
@@ -44,14 +47,13 @@ binding requires at least one complete PCM frame before padding a tail.
 
 ## Differential tests
 
-Register each native reference bridge in `build_oracle` in `silkr-sys`'s
+Register each native reference bridge in `build_oracle` in `silkr-oracle`'s
 `build.rs`. The Rust wrappers validate lengths and buffer shapes before FFI
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep parity tests under `silkr-core/tests`. Tests in `tests/internal` use the
-compiled crate's private stages with fixed seeds and boundary inputs. The
-end-to-end suites use public APIs to verify bit-exact parity with the SDK,
-while `codec.rs` and `robustness.rs` stress the pure Rust API with fuzzed
-streams, boundary options, and concurrency. The WebAssembly check builds
-`silkr-core` without native dependencies.
+Keep pure-Rust API tests (`codec.rs` and `robustness.rs`) under
+`crates/silkr-core/tests`, and keep all C-SDK differential parity tests
+(`oracle.rs`, `decoder_e2e.rs`, `encoder_e2e.rs`, and `internal.rs`) under
+`crates/silkr-oracle/tests`. The WebAssembly check builds `silkr-core` without
+native dependencies.

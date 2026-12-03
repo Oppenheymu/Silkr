@@ -3,6 +3,7 @@ name = "silkr-napi"
 description = "Node.js native bindings for Silkr"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
@@ -19,3 +20,6 @@ silkr-core.workspace = true
 
 [build-dependencies]
 napi-build = "2.7.0"
+
+[lints]
+workspace = true

@@ -1,8 +1,8 @@
 {
     "files.eol": "\n",
     "files.readonlyInclude": {
-        "vendor/silk/**": true,
-        "native.d.cts": true
+        "crates/silkr-oracle/vendor/silk/**": true,
+        "crates/silkr-napi/native.d.cts": true
     },
     "files.watcherExclude": {
         "**/target/**": true,
@@ -11,11 +11,10 @@
     "search.exclude": {
         "**/target/**": true,
         "**/artifacts/**": true,
-        "native.cjs": true,
-        "*.node": true
+        "**/native.cjs": true,
+        "**/*.node": true
     },
-    "js/ts.tsdk.path": "node_modules/typescript/lib",
-    "rust-analyzer.cargo.features": "all",
+    "js/ts.tsdk.path": "crates/silkr-napi/node_modules/typescript/lib",
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.check.extraArgs": [
         "--all-targets",
@@ -26,5 +25,8 @@
     "[rust]": {
         "editor.defaultFormatter": "rust-lang.rust-analyzer",
         "editor.formatOnSave": true
+    },
+    "material-icon-theme.files.associations": {
+        "NOTICE": "certificate",
     }
 }

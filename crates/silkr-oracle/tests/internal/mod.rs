@@ -1,0 +1,15 @@
+mod decoder_core;
+mod dsp;
+mod entropy;
+mod fixed;
+mod lbrr;
+mod lpc_dec;
+mod lpc_enc;
+mod nlsf_enc;
+mod nsq;
+mod pitch_enc;
+mod pred_enc;
+mod resampler;
+mod shaping;
+mod tables;
+mod vad_bw;

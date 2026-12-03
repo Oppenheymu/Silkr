@@ -1,4 +1,6 @@
-use std::f64::consts::TAU;
+#![allow(clippy::unwrap_used, clippy::panic)]
+
+use core::f64::consts::TAU;
 
 use silkr_core::{
     BitRate, Container, DecodeOptions, EncodeOptions, Encoder, Error, Header, PacketLossPercentage,

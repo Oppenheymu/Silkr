@@ -84,16 +84,22 @@ impl Iir {
             let len = chunk.len() << self.input_shift();
             let tail = &mut filtered[FRACTIONAL_ORDER..FRACTIONAL_ORDER + len];
             match self {
-                Self::Up2 => up2(state.first_chunk_mut().unwrap(), tail, chunk),
+                Self::Up2 => {
+                    let mut pair_state = [state[0], state[1]];
+                    up2(&mut pair_state, tail, chunk);
+                    state[..2].copy_from_slice(&pair_state);
+                }
                 Self::Up2Hq => up2_hq(state, tail, chunk),
                 Self::Arma4(coefficients) => {
-                    filters::arma4(state.first_chunk_mut().unwrap(), tail, chunk, coefficients);
+                    let mut arma_state = [state[0], state[1], state[2], state[3]];
+                    filters::arma4(&mut arma_state, tail, chunk, coefficients);
+                    state[..4].copy_from_slice(&arma_state);
                 }
             }
-            for index_q16 in (0..(len << 16)).step_by(step_q16) {
+            for (index_q16, slot) in (0..(len << 16)).step_by(step_q16).zip(&mut output) {
                 let phase = ((index_q16 & 0xffff) * rom::FRACTIONAL.len()) >> 16;
                 let start = index_q16 >> 16;
-                *output.next().unwrap() = filters::fractional_fir(
+                *slot = filters::fractional_fir(
                     &filtered[start..start + FRACTIONAL_ORDER],
                     &rom::FRACTIONAL[phase],
                     &rom::FRACTIONAL[rom::FRACTIONAL.len() - 1 - phase],

@@ -31,23 +31,17 @@ pub(super) fn down4(state: &mut [i32; 2], output: &mut [i16], input: &[i16]) {
 
 pub(crate) fn down2_3(state: &mut [i32; 6], output: &mut [i16], input: &[i16]) {
     const ORDER: usize = 4;
-    let (history, ar_state) = state.split_at_mut(ORDER);
+    let [h0, h1, h2, h3, a0, a1] = *state;
+    let mut ar_state = [a0, a1];
     let coefficients = &rom::DOWN_2_3_LQ;
-    let [a, b, c, d] = coefficients[2..].try_into().unwrap();
+    let [_, _, a, b, c, d] = *coefficients;
     let mut filtered = [0; MAX_BATCH + ORDER];
-    filtered[..ORDER].copy_from_slice(history);
+    filtered[..ORDER].copy_from_slice(&[h0, h1, h2, h3]);
     assert!(output.len() >= input.len() / 3 * 2);
     let mut output = output.as_chunks_mut::<2>().0.iter_mut();
     for chunk in input.chunks(MAX_BATCH) {
-        filter_chunk(
-            ar_state.try_into().unwrap(),
-            &mut filtered,
-            ORDER,
-            chunk,
-            coefficients,
-        );
-        for index in (0..chunk.len() / 3).map(|group| group * 3) {
-            let pair = output.next().unwrap();
+        filter_chunk(&mut ar_state, &mut filtered, ORDER, chunk, coefficients);
+        for (index, pair) in (0..chunk.len() / 3).map(|group| group * 3).zip(&mut output) {
             let left = filters::fir_dot(
                 filtered[index..index + ORDER].iter().copied(),
                 &[a, b, d, c],
@@ -63,32 +57,27 @@ pub(crate) fn down2_3(state: &mut [i32; 6], output: &mut [i16], input: &[i16]) {
         }
         filtered.copy_within(chunk.len()..chunk.len() + ORDER, 0);
     }
-    history.copy_from_slice(&filtered[..ORDER]);
+    state[..ORDER].copy_from_slice(&filtered[..ORDER]);
+    state[ORDER..].copy_from_slice(&ar_state);
 }
 
 pub(crate) fn down3(state: &mut [i32; 8], output: &mut [i16], input: &[i16]) {
     const ORDER: usize = 6;
-    let (history, ar_state) = state.split_at_mut(ORDER);
+    let mut ar_state = [state[ORDER], state[ORDER + 1]];
     let coefficients = &rom::DOWN_1_3_LQ;
     let mut filtered = [0; MAX_BATCH + ORDER];
-    filtered[..ORDER].copy_from_slice(history);
+    filtered[..ORDER].copy_from_slice(&state[..ORDER]);
     assert!(output.len() >= input.len() / 3);
     let mut output = output.iter_mut();
     for chunk in input.chunks(MAX_BATCH) {
-        filter_chunk(
-            ar_state.try_into().unwrap(),
-            &mut filtered,
-            ORDER,
-            chunk,
-            coefficients,
-        );
-        for index in (0..chunk.len() / 3).map(|group| group * 3) {
-            *output.next().unwrap() =
-                filters::symmetric_fir(&filtered[index..index + ORDER], &coefficients[2..]);
+        filter_chunk(&mut ar_state, &mut filtered, ORDER, chunk, coefficients);
+        for (index, slot) in (0..chunk.len() / 3).map(|group| group * 3).zip(&mut output) {
+            *slot = filters::symmetric_fir(&filtered[index..index + ORDER], &coefficients[2..]);
         }
         filtered.copy_within(chunk.len()..chunk.len() + ORDER, 0);
     }
-    history.copy_from_slice(&filtered[..ORDER]);
+    state[..ORDER].copy_from_slice(&filtered[..ORDER]);
+    state[ORDER..].copy_from_slice(&ar_state);
 }
 
 fn filter_chunk(
@@ -98,11 +87,14 @@ fn filter_chunk(
     input: &[i16],
     coefficients: &[i16],
 ) {
+    let Some(ar_coefficients) = coefficients.first_chunk() else {
+        return;
+    };
     filters::ar2(
         state,
         &mut filtered[order..order + input.len()],
         input,
-        coefficients.first_chunk().unwrap(),
+        ar_coefficients,
     );
 }
 
@@ -147,10 +139,9 @@ impl Fir {
                 chunk,
                 self.coefficients,
             );
-            for index_q16 in (0..(chunk.len() << 16)).step_by(step_q16) {
+            for (index_q16, slot) in (0..(chunk.len() << 16)).step_by(step_q16).zip(&mut output) {
                 let start = index_q16 >> 16;
-                *output.next().unwrap() =
-                    self.interpolate(&filtered[start..start + DOWN_FIR_ORDER], index_q16);
+                *slot = self.interpolate(&filtered[start..start + DOWN_FIR_ORDER], index_q16);
             }
             filtered.copy_within(chunk.len()..chunk.len() + DOWN_FIR_ORDER, 0);
         }

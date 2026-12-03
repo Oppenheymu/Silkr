@@ -4,7 +4,7 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 #[path = "analysis.rs"]
-pub(super) mod analysis;
+pub(crate) mod analysis;
 use crate::codec::define::{
     MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, PITCH_WHITE_NOISE_FRACTION, frame_length,
 };
@@ -128,7 +128,3 @@ pub(crate) fn find_pitch_lags(
     history.correlation_q15 = result.correlation_q15;
     (result, prediction_gain_q16)
 }
-
-#[cfg(test)]
-#[path = "../../tests/internal/pitch_enc.rs"]
-mod tests;

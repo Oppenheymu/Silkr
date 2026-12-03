@@ -12,12 +12,13 @@ TypeScript, and Rust, with first-class support for Tencent QQ SILK v3 framing
   for `wasm32-unknown-unknown`. Verified bit-for-bit against the Skype SILK SDK
   1.0.9 fixed-point reference across sample rates, bit rates, complexities, DTX,
   and in-band FEC.
-- **`silkr-napi` (`silkr`)**: Thin N-API bindings over `silkr-core` providing
-  sync and libuv-backed async Node.js APIs. Production builds require no C
-  compiler.
-- **`silkr-sys`**: Internal, unpublished test crate compiling the vendored Skype
-  SILK SDK 1.0.9 strictly behind the `oracle` feature for differential parity
-  tests. It is never linked into production Rust or npm package builds.
+- **`silkr-napi` (`crates/silkr-napi`, npm package `silkr`)**: Thin N-API
+  bindings over `silkr-core` providing sync and libuv-backed async Node.js APIs.
+  Production builds require no C compiler.
+- **`silkr-oracle` (`crates/silkr-oracle`)**: Internal, unpublished test crate
+  (excluded from `default-members`) compiling the vendored Skype SILK SDK 1.0.9
+  for differential parity tests against `silkr-core`. It is never linked into
+  production Rust or npm package builds.
 
 ## Node.js API
 
@@ -56,26 +57,29 @@ no checksum, so some byte changes can still form valid audio.
 ## Build and test
 
 ```sh
-npm ci
-npm run build
-npm run typecheck
-npm test
 cargo test --locked --workspace
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 rustup target add wasm32-unknown-unknown
 cargo check --locked -p silkr-core --target wasm32-unknown-unknown
+
+cd crates/silkr-napi
+npm ci
+npm run build
+npm run typecheck
+npm test
 ```
 
-On Linux musl, build the dynamic Node addon with
+On Linux musl, build the dynamic Node addon from `crates/silkr-napi` with
 `RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unknown-linux-musl`.
 
 ## Five-minute benchmark and QQ samples
 
-After building the addon, run `npm run benchmark` to generate an input signal
-and time encoding and decoding at all three target bit rates. The default
-output is `artifacts/qq`, with `qq-24kbps.silk`, `qq-48kbps.silk`, and `qq-64kbps.silk`.
-All three files use Tencent framing, complexity 2, and DTX disabled.
+After building the addon in `crates/silkr-napi`, run `npm run benchmark` to
+generate an input signal and time encoding and decoding at all three target bit
+rates. The default output is `artifacts/qq`, with `qq-24kbps.silk`,
+`qq-48kbps.silk`, and `qq-64kbps.silk`. All three files use Tencent framing,
+complexity 2, and DTX disabled.
 
 To use a five-minute voice recording already formatted as 24 kHz signed
 16-bit little-endian mono PCM, run:

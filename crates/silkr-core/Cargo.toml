@@ -3,8 +3,12 @@ name = "silkr-core"
 description = "Pure Rust fixed-point SILK v3 audio codec and framing"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
-[dev-dependencies]
-silkr-sys = { path = "../silkr-sys", default-features = false, features = ["oracle"] }
+[lints]
+workspace = true

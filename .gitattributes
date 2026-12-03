@@ -1,2 +1,5 @@
 /crates/silkr-napi/bindings-header.d.ts text eol=lf
-/native.d.cts text eol=lf
+/crates/silkr-napi/native.d.cts text eol=lf
+crates/silkr-oracle/vendor/** linguist-vendored
+crates/silkr-oracle/src/*.c linguist-vendored
+crates/silkr-oracle/src/*.h linguist-vendored

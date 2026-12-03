@@ -10,37 +10,31 @@
 
 `Silkr` is a high-performance SILK v3 audio codec library for Node.js/TypeScript (npm package `silkr`, platform binaries under `@silkr/silkr-*`) and Rust, with first-class support for Tencent QQ SILK v3 framing (`\x02#!SILK_V3`).
 
-### Architecture (Route C: Incremental Rust Migration)
+### Architecture
 
 Maintain a strict Cargo Workspace separation:
 
-1. `crates/silkr-sys` (`publish = false` initially):
-   - Compiles vendored Skype SILK SDK v1.0.9 (FIX / fixed-point implementation) via the `cc` crate.
-   - All FFI `unsafe` code MUST be strictly isolated inside this crate.
-   - Serves as the Phase 1 production engine and the bit-exact reference oracle for Phase 2+ pure-Rust module migration.
-   - Ensure encoder/decoder instances hold no shared mutable global state so instances can safely run on `libuv` worker threads.
+1. `crates/silkr-core`:
+   - Pure Rust, `#![no_std]` with `extern crate alloc`, `#![forbid(unsafe_code)]`, and zero external dependencies.
+   - Owns Tencent SILK v3 container framing (`\x02#!SILK_V3` header, 2-byte little-endian frame length prefix, omitting standard `\xff\xff` trailer when Tencent mode is enabled), strongly typed configuration/error models, and the pure-Rust fixed-point SILK v3 encoder/decoder.
+   - Zero OS, filesystem, or Node.js dependencies to guarantee `wasm32` compatibility.
 
-2. `crates/silkr-core`:
-   - Pure Rust, `#![no_std]` with `extern crate alloc`, and `#![forbid(unsafe_code)]`.
-   - Owns Tencent SILK v3 container framing (`\x02#!SILK_V3` header, 2-byte little-endian frame length prefix, omitting standard `\xff\xff` trailer when Tencent mode is enabled), strongly typed configuration/error models, and incrementally ported pure-Rust fixed-point DSP modules.
-   - Zero OS, filesystem, or Node.js dependencies to guarantee future `wasm32` compatibility.
-
-3. `crates/silkr-napi` (`publish = false`):
-   - Thin `napi-rs` binding layer over `silkr-core` / `silkr-sys`.
+2. `crates/silkr-napi` (`publish = false`, npm package `silkr`):
+   - Thin `napi-rs` binding layer over `silkr-core` together with the npm package manifest, TypeScript definitions, tests, and release scripts.
    - Exposes both synchronous (`encodeSync`, `decodeSync`) and non-blocking `AsyncTask` (`encode`, `decode`) APIs using zero-copy `Buffer` / `Uint8Array` transfers.
+   - `name`: `"silkr"`, `napi.binaryName`: `"silkr"`, `napi.packageName`: `"@silkr/silkr"`, `repository.url`: preserve exact GitHub casing (`Silkr.git`) with `repository.directory`: `"crates/silkr-napi"` for npm OIDC Trusted Publishers provenance validation.
 
-4. Root npm Package (`silkr`):
-   - `name`: `"silkr"`
-   - `napi.binaryName`: `"silkr"`
-   - `napi.packageName`: `"@silkr/silkr"`
-   - `repository.url`: Preserve exact GitHub casing (`Silkr.git`) for npm OIDC Trusted Publishers provenance validation.
+3. `crates/silkr-oracle` (`publish = false`, excluded from `default-members`):
+   - Compiles the vendored Skype SILK SDK v1.0.9 (FIX / fixed-point implementation under `crates/silkr-oracle/vendor/silk/`) via the `cc` crate.
+   - All FFI `unsafe` code MUST be strictly isolated inside this crate.
+   - Serves strictly as the bit-exact reference oracle and hosts differential parity tests against `silkr-core`.
 
 ## Engineering Standards
 
 - **Rust Safety & Modularity**:
   - `silkr-core` must enforce `#![forbid(unsafe_code)]`.
-  - Every `unsafe` block in `silkr-sys` or `silkr-napi` must carry an explicit `// SAFETY:` comment explaining the invariant.
-  - When porting fixed-point C macros to Rust, preserve exact two's-complement wrapping/saturation semantics (`wrapping_*`, `saturating_*`, explicit `i64` widening) and verify bit-exact parity against `silkr-sys`.
+  - Every `unsafe` block in `silkr-oracle` or `silkr-napi` must carry an explicit `// SAFETY:` comment explaining the invariant.
+  - When porting fixed-point C macros to Rust, preserve exact two's-complement wrapping/saturation semantics (`wrapping_*`, `saturating_*`, explicit `i64` widening) and verify bit-exact parity against `silkr-oracle`.
   - Keep source files modular and concise (target under 300 lines per file where practical).
 - **TypeScript Strictness**:
   - Zero `any`, zero duck-typed `Record<string, unknown>`, and strict explicit types across public APIs and tests.

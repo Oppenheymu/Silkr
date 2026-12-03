@@ -24,7 +24,7 @@ const HIGH_INV_LPC_GAIN_LOG2: u32 = 3;
 const LOW_INV_LPC_GAIN_LOG2: u32 = 8;
 
 impl PlcState {
-    pub(super) fn reset(&mut self, frame_length: usize) {
+    pub(crate) fn reset(&mut self, frame_length: usize) {
         self.pitch_lag_q8 = (frame_length / 2) as i32;
     }
 }

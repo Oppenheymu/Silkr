@@ -3,7 +3,7 @@
 // Derived from SKP_Silk_encode_frame_FIX.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-mod slots;
+pub(crate) mod slots;
 
 use crate::codec::{
     define::{MAX_LBRR_DELAY, MAX_PACKET_BYTES},
@@ -127,7 +127,3 @@ impl Redundancy {
         (self.oldest + MAX_LBRR_DELAY - 1) % MAX_LBRR_DELAY
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/internal/lbrr.rs"]
-mod tests;

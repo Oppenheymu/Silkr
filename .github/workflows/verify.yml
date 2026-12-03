@@ -31,6 +31,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: crates/silkr-napi/package-lock.json
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Verify Rust workspace
@@ -44,6 +45,7 @@ jobs:
           rustup target add --toolchain stable wasm32-unknown-unknown
           cargo +stable check --locked -p silkr-core --target wasm32-unknown-unknown
       - name: Verify Node package
+        working-directory: crates/silkr-napi
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
@@ -68,9 +70,10 @@ jobs:
             sh /tmp/rustup.sh -y --profile minimal --default-toolchain stable
             export PATH="/root/.cargo/bin:$PATH"
             cargo test --locked --workspace
+            cd crates/silkr-napi
             npm ci
             RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unknown-linux-musl
             npm run typecheck
             npm test
           '
-          git diff --exit-code -- native.d.cts
+          git diff --exit-code -- crates/silkr-napi/native.d.cts

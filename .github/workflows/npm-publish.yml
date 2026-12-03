@@ -4,13 +4,9 @@ on:
   push:
     paths:
       - .github/workflows/npm-publish.yml
-      - scripts/*npm*.mjs
-      - tests/codec.test.ts
-      - package*.json
       - Cargo.*
-      - crates/**
-      - index.*
-      - native.d.cts
+      - crates/silkr-core/**
+      - crates/silkr-napi/**
       - LICENSE
       - NOTICE
       - README.md
@@ -61,6 +57,7 @@ jobs:
           package-manager-cache: false
       - name: Build the native addon
         if: matrix.platform != 'linux-x64-musl'
+        working-directory: crates/silkr-napi
         env:
           RUSTUP_TOOLCHAIN: stable
           RUST_TARGET: ${{ matrix.target }}
@@ -72,7 +69,7 @@ jobs:
       - name: Build the native addon on Alpine
         if: matrix.platform == 'linux-x64-musl'
         run: |
-          docker run --rm --volume "$PWD:/work" --workdir /work node:24-alpine sh -euc '
+          docker run --rm --volume "$PWD:/work" --workdir /work/crates/silkr-napi node:24-alpine sh -euc '
             apk add --no-cache build-base curl
             curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup.sh
             sh /tmp/rustup.sh -y --profile minimal --default-toolchain stable
@@ -81,13 +78,13 @@ jobs:
             RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unknown-linux-musl
           '
       - name: Check the generated declarations
-        run: git diff --exit-code -- native.d.cts
+        run: git diff --exit-code -- crates/silkr-napi/native.d.cts
       - uses: actions/upload-artifact@v7
         with:
           name: npm-native-${{ matrix.platform }}
           path: |
-            silkr.${{ matrix.platform }}.node
-            ${{ matrix.platform == 'linux-x64-gnu' && 'native.cjs' || '' }}
+            crates/silkr-napi/silkr.${{ matrix.platform }}.node
+            ${{ matrix.platform == 'linux-x64-gnu' && 'crates/silkr-napi/native.cjs' || '' }}
           if-no-files-found: error
           overwrite: true
 
@@ -107,15 +104,16 @@ jobs:
         with:
           pattern: npm-native-*
           merge-multiple: true
-          path: artifacts/native
+          path: crates/silkr-napi/artifacts/native
       - name: Pack the main and platform packages
+        working-directory: crates/silkr-napi
         run: |
           npm ci
           npm run pack:release
       - uses: actions/upload-artifact@v7
         with:
           name: npm-tarballs
-          path: artifacts/npm-release/*.tgz
+          path: crates/silkr-napi/artifacts/npm-release/*.tgz
           if-no-files-found: error
           overwrite: true
 
@@ -133,7 +131,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: npm-tarballs
-          path: artifacts/npm-release
+          path: crates/silkr-napi/artifacts/npm-release
       - uses: actions/setup-node@v7
         if: matrix.platform != 'linux-x64-musl'
         with:
@@ -141,6 +139,7 @@ jobs:
           package-manager-cache: false
       - name: Verify the installed codec
         if: matrix.platform != 'linux-x64-musl'
+        working-directory: crates/silkr-napi
         env:
           PLATFORM: ${{ matrix.platform }}
         shell: bash
@@ -148,7 +147,7 @@ jobs:
       - name: Verify the installed codec on Alpine
         if: matrix.platform == 'linux-x64-musl'
         run: |
-          docker run --rm --volume "$PWD:/work:ro" --workdir /work node:24-alpine \
+          docker run --rm --volume "$PWD:/work:ro" --workdir /work/crates/silkr-napi node:24-alpine \
             npm run test:package -- artifacts/npm-release linux-x64-musl
 
   publish:
@@ -175,8 +174,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: npm-tarballs
-          path: artifacts/npm-release
+          path: crates/silkr-napi/artifacts/npm-release
       - name: Publish platform packages followed by silkr
+        working-directory: crates/silkr-napi
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-        run: node scripts/publish-npm.mjs artifacts/npm-release
+        run: node scripts/publish-npm.ts artifacts/npm-release

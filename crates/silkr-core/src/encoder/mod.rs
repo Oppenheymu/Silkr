@@ -2,7 +2,7 @@ mod api;
 pub(crate) mod bandwidth;
 mod control;
 mod frame;
-mod lbrr;
+pub(crate) mod lbrr;
 pub(crate) mod nsq;
 mod packet;
 pub(crate) mod pred;

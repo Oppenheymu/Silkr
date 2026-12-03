@@ -1,12 +1,34 @@
 [workspace]
-members = ["crates/silkr-sys", "crates/silkr-core", "crates/silkr-napi"]
+members = ["crates/silkr-core", "crates/silkr-napi", "crates/silkr-oracle"]
+default-members = ["crates/silkr-core", "crates/silkr-napi"]
 resolver = "3"
 
 [workspace.package]
 version = "0.1.1"
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/Oppenheymu/Silkr.git"
+readme = "README.md"
+keywords = ["silk", "audio", "codec", "tencent", "qq"]
+categories = ["multimedia::audio", "multimedia::encoding", "no-std"]
 
 [workspace.dependencies]
 silkr-core = { path = "crates/silkr-core" }
+
+[workspace.lints.rust]
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+panic = "deny"
+std_instead_of_core = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.test]
+opt-level = 2

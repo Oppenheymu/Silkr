@@ -19,7 +19,7 @@ const NLSF_SMOOTH_Q16: i32 = 16348;
 const GAIN_SMOOTH_Q16: i32 = 4634;
 
 impl CngState {
-    pub(super) fn reset(&mut self, order: usize) {
+    pub(crate) fn reset(&mut self, order: usize) {
         let step_q15 = i32::from(i16::MAX) / (order as i32 + 1);
         for (index, nlsf) in self.smoothed_nlsf_q15[..order].iter_mut().enumerate() {
             *nlsf = (index as i32 + 1) * step_q15;
@@ -100,15 +100,10 @@ fn mix_noise(cng: &mut CngState, order: usize, pcm: &mut [i16]) {
             &mut cng.synthesis_q14,
             noise,
         );
-    } else {
-        let (lsf, _) = cng
-            .smoothed_nlsf_q15
-            .split_first_chunk::<MIN_LPC_ORDER>()
-            .unwrap();
-        let (history, _) = cng
-            .synthesis_q14
-            .split_first_chunk_mut::<MIN_LPC_ORDER>()
-            .unwrap();
+    } else if let (Some((lsf, _)), Some((history, _))) = (
+        cng.smoothed_nlsf_q15.split_first_chunk::<MIN_LPC_ORDER>(),
+        cng.synthesis_q14.split_first_chunk_mut::<MIN_LPC_ORDER>(),
+    ) {
         let coefficients = nlsf_to_stable_lpc(lsf);
         synthesis_filter(residual, &coefficients, unity_gain_q26, history, noise);
     }

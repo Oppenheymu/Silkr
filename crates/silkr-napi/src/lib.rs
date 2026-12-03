@@ -11,7 +11,7 @@ use napi::{
 use napi_derive::napi;
 pub use options::{DecodeOptions, EncodeOptions};
 
-type CodecResult<T> = std::result::Result<T, silkr_core::Error>;
+type CodecResult<T> = core::result::Result<T, silkr_core::Error>;
 
 enum Operation {
     Encode(silkr_core::EncodeOptions),

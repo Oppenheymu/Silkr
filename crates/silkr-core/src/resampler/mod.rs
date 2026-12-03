@@ -144,7 +144,9 @@ impl Outer {
         let mut post_buffer = [0; MAX_BATCH];
         let mut offset = 0;
         for chunk in input.chunks(self.batch_size) {
-            let batch = self.batch(core, chunk.len()).unwrap();
+            let Ok(batch) = self.batch(core, chunk.len()) else {
+                return;
+            };
             let pre_len = chunk.len() >> self.pre.bits();
             let pre = &mut pre_buffer[..pre_len];
             let input = match self.pre {
