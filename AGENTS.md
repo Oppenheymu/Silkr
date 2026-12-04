@@ -50,19 +50,23 @@ Maintain strict Cargo workspace separation:
 
 ## Verification Commands
 
-Run the relevant checks locally before completing code changes:
+Run the relevant checks locally before completing code changes. To keep agent context concise, prefer quiet flags and scoped runs during iteration, and run full workspace checks before finishing:
 
 - **Rust workspace**:
   - `cargo fmt --all -- --check`
-  - `cargo clippy --locked --workspace --all-targets -- -D warnings`
-  - `cargo test --locked --workspace`
+  - `cargo clippy -q --locked --workspace --all-targets -- -D warnings`
+  - `cargo test -q --locked --workspace`
 - **Portable core (`wasm32`)**:
-  - `cargo check --locked -p silkr-core --target wasm32-unknown-unknown`
+  - `cargo check -q --locked -p silkr-core --target wasm32-unknown-unknown`
 - **Node.js / TypeScript package** (inside `crates/silkr-napi`):
-  - `npm run build`
-  - `npm run typecheck`
-  - `npm test`
+  - `npm run --silent build`
+  - `npm run --silent typecheck`
+  - `npm run --silent test` (or `npm run --silent test:verbose` when diagnosing failures)
   - Ensure generated declarations (`lib/native.d.cts`) are committed and clean when public N-API signatures change.
+- **Output & Context Hygiene**:
+  - Use quiet flags (`-q` / `--quiet` for Cargo, `--silent` for npm) so build progress does not flood context.
+  - During iteration, target the affected crate or test (`-p <crate>`, test filter) before running full workspace verification.
+  - When a command produces verbose output or fails, inspect only the relevant error lines or tail summary instead of dumping full logs.
 
 ## Git & CI Hygiene
 
