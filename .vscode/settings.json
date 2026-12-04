@@ -9,7 +9,9 @@
     "explorer.fileNesting.patterns": {
         "package.json": "package-lock.json, tsconfig.json",
         "Cargo.toml": "Cargo.lock, build.rs",
-        "index.cjs": "index.d.ts, native.cjs, native.d.cts, bindings-header.d.ts, *.node"
+        "LICENSE": "NOTICE",
+        "index.cjs": "index.d.ts",
+        "native.cjs": "native.d.cts, bindings-header.d.ts, *.node"
     },
     "files.exclude": {
         "**/target": true,
