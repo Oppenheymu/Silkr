@@ -5,10 +5,16 @@
         "crates/silkr-napi/lib/native.d.cts": true
     },
     "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {
         "package.json": "package-lock.json, tsconfig.json",
         "Cargo.toml": "Cargo.lock, build.rs",
         "index.cjs": "index.d.ts, native.cjs, native.d.cts, bindings-header.d.ts, *.node"
+    },
+    "files.exclude": {
+        "**/target": true,
+        "**/artifacts": true,
+        "**/node_modules": true,
     },
     "files.watcherExclude": {
         "**/target/**": true,
