@@ -4,7 +4,7 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::fixed::{
-    add_lshift32, add32, lshift32, rshift_round32, sat16, smlabb, smlawb, smulbb, smulwb,
+    add_lshift32, add32, lshift32, rshift_round32, sat16, smlabb, smlawb, smulbb, smulwb, smulww,
     sub_sat32, sub32,
 };
 
@@ -132,4 +132,20 @@ pub(crate) fn ana_filt_bank_1(
         *low = sat16(rshift_round32(add32(odd_band, even_band), 11));
         *high = sat16(rshift_round32(sub32(odd_band, even_band), 11));
     }
+}
+
+/// Multiplies the newest history sample by the first coefficient.
+pub(crate) fn prediction_tap_sum(history: &[i32], coefficients: &[i16]) -> i32 {
+    debug_assert_eq!(history.len(), coefficients.len());
+    history
+        .iter()
+        .rev()
+        .zip(coefficients)
+        .fold(0, |prediction, (&sample, &coefficient)| {
+            smlawb(prediction, sample, i32::from(coefficient))
+        })
+}
+
+pub(crate) fn scale_to_pcm(sample_q10: i32, gain_q16: i32) -> i16 {
+    sat16(rshift_round32(smulww(sample_q10, gain_q16), 10))
 }

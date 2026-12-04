@@ -3,7 +3,7 @@
 // Derived from SKP_Silk_code_signs.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::{define::N_RATE_LEVELS, state::SignalType};
+use crate::codec::{define::N_RATE_LEVELS, params::SignalType};
 use crate::tables::sign::SIGN_CDF;
 
 use super::range::{RangeDecoder, RangeEncoder, RangeError};

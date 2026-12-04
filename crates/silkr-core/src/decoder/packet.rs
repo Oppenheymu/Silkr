@@ -5,7 +5,7 @@
 
 use crate::codec::{
     define::{MAX_FRAME_LENGTH, frame_length},
-    state::{DecodeParameters, FrameTermination, SignalType},
+    params::{DecodeParameters, FrameTermination, SignalType},
 };
 use crate::entropy::parameters::ParameterDecoder;
 use crate::{Error, InternalSampleRate, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, Packet};

@@ -1,5 +1,5 @@
 use crate::{Complexity, InternalSampleRate, fixed};
-use crate::{codec, encoder::pred};
+use crate::{codec, encoder::prediction as pred};
 use alloc::vec::Vec;
 use silkr_oracle::oracle::pred_enc as sdk;
 
@@ -8,9 +8,9 @@ mod stages;
 
 use codec::{
     define::{NB_SUBFR, frame_length},
-    state::SignalType,
+    params::SignalType,
 };
-use pred::{gains, pred_coefs};
+use pred::{coefs as pred_coefs, gains};
 
 const RATES: [(InternalSampleRate, [i32; 3]); 4] = [
     (InternalSampleRate::Hz8000, [6000, 11000, 20000]),

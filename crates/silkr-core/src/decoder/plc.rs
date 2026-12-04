@@ -3,8 +3,8 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::{define::*, state::SignalType};
-use crate::dsp::{math::sqrt_approx, prediction::scale_to_pcm, vector::sum_sqr_shift};
+use crate::codec::{define::*, params::SignalType};
+use crate::dsp::{filter::scale_to_pcm, math::sqrt_approx, vector::sum_sqr_shift};
 use crate::fixed::{add32, lshift32, rand32, rshift_round32, smulbb, smulwb, smulww};
 use crate::lpc::{bandwidth::expand_q12, pred_gain::inverse_pred_gain_q12};
 

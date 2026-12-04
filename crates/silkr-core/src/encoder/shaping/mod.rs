@@ -9,7 +9,7 @@ pub(crate) mod prefilter;
 
 use crate::codec::{
     define::{FRAME_DURATION_MS, MAX_LPC_ORDER, NB_SUBFR, frame_length},
-    state::SignalType,
+    params::SignalType,
 };
 use crate::fixed::{fix_const, smulww};
 use crate::{Complexity, InternalSampleRate};

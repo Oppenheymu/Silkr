@@ -6,7 +6,7 @@
 use crate::codec::define::{FRAME_DURATION_MS, MAX_DEL_DEC_STATES, frame_length};
 use crate::options::MAX_API_FRAME_LENGTH;
 use crate::resampler::Resampler;
-use crate::tables::misc::{
+use crate::tables::rate_control::{
     SNR_TABLE_Q1, TARGET_RATE_TABLE_MB, TARGET_RATE_TABLE_NB, TARGET_RATE_TABLE_SWB,
     TARGET_RATE_TABLE_WB,
 };

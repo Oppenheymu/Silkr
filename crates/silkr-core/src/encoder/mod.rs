@@ -1,13 +1,34 @@
 mod api;
-pub(crate) mod bandwidth;
 mod control;
 mod frame;
-pub(crate) mod lbrr;
-pub(crate) mod nsq;
 mod packet;
-pub(crate) mod pred;
-pub(crate) mod shaping;
 mod state;
+
+// Pipeline stages stay private in library builds and are exposed only under
+// `cfg(test)` for `silkr-oracle` internal differential tests.
+#[cfg(not(test))]
+mod bandwidth;
+#[cfg(test)]
+pub(crate) mod bandwidth;
+#[cfg(not(test))]
+mod lbrr;
+#[cfg(test)]
+pub(crate) mod lbrr;
+#[cfg(not(test))]
+mod nsq;
+#[cfg(test)]
+pub(crate) mod nsq;
+#[cfg(not(test))]
+mod prediction;
+#[cfg(test)]
+pub(crate) mod prediction;
+#[cfg(not(test))]
+mod shaping;
+#[cfg(test)]
+pub(crate) mod shaping;
+#[cfg(not(test))]
+mod vad;
+#[cfg(test)]
 pub(crate) mod vad;
 
 pub use api::{Encoder, encode_silk};

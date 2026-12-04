@@ -1,4 +1,5 @@
-//! Fine lag and contour search at the input sample rate.
+//! Fine lag and contour search at the input sample rate
+//! (stage 3 of `SKP_Silk_pitch_analysis_core`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.

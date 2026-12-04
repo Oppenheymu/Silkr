@@ -3,7 +3,7 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::{define::MAX_FRAME_LENGTH, state::SignalType};
+use crate::codec::{define::MAX_FRAME_LENGTH, params::SignalType};
 use crate::pitch::encode;
 use crate::resampler::Resampler;
 use crate::{InternalSampleRate, SampleRate};
@@ -12,7 +12,7 @@ use super::{
     bandwidth::{control::BandwidthState, detect::DetectSwbState, high_pass::HpState},
     lbrr::Redundancy,
     nsq::NsqState,
-    pred::pred_coefs,
+    prediction::coefs,
     shaping::{self, prefilter::Prefilter},
     vad::VadState,
 };
@@ -38,7 +38,7 @@ pub(super) struct EncoderState {
     pub(super) first_frame: bool,
     pub(super) shaping: shaping::AnalysisState,
     pub(super) prefilter: Prefilter,
-    pub(super) prediction: pred_coefs::History,
+    pub(super) prediction: coefs::History,
     pub(super) gain_index: i32,
     pub(super) nsq: NsqState,
     pub(super) redundancy: Redundancy,
@@ -66,7 +66,7 @@ impl Default for EncoderState {
             first_frame: true,
             shaping: shaping::AnalysisState::default(),
             prefilter: Prefilter::default(),
-            prediction: pred_coefs::History::default(),
+            prediction: coefs::History::default(),
             gain_index: 1,
             nsq: NsqState::default(),
             redundancy: Redundancy::default(),

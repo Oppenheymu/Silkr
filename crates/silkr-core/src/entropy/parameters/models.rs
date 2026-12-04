@@ -1,7 +1,7 @@
 use crate::InternalSampleRate;
 use crate::codec::{
     define::{MAX_LPC_ORDER, MIN_LPC_ORDER},
-    state::SignalType,
+    params::SignalType,
 };
 use crate::tables::{gain, nlsf, pitch_lag, type_offset};
 

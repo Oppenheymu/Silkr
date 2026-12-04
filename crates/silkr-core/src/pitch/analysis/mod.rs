@@ -1,15 +1,16 @@
-//! Three-stage pitch search with independent scaling at each sample rate.
+//! Three-stage pitch search with independent scaling at each sample rate
+//! (`SKP_Silk_pitch_analysis_core`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-mod analysis_stage1;
-mod analysis_stage2;
-mod analysis_stage3;
+mod stage1;
+mod stage2;
+mod stage3;
 
-use super::History;
+use super::encode::History;
 use crate::codec::define::{MAX_PITCH_LAG_MS, MIN_PITCH_LAG_MS, NB_SUBFR, frame_length};
-use crate::codec::state::SignalType;
+use crate::codec::params::SignalType;
 use crate::dsp::{math::sqrt_approx, vector::array_maxabs};
 use crate::fixed::{clz16, clz32, smulbb};
 use crate::resampler::down::{down2, down2_3, down3};
@@ -62,11 +63,10 @@ pub(crate) fn estimate(input: &[i16], history: History, settings: Search) -> Est
         InternalSampleRate::Hz24000 => down3(&mut [0; 8], &mut signal_8_khz, input),
     }
 
-    let Some(candidates) = analysis_stage1::search(&signal_8_khz, settings) else {
+    let Some(candidates) = stage1::search(&signal_8_khz, settings) else {
         return Estimate::UNVOICED;
     };
-    let Some(refined) = analysis_stage2::search(&mut signal_8_khz, &candidates, history, settings)
-    else {
+    let Some(refined) = stage2::search(&mut signal_8_khz, &candidates, history, settings) else {
         return Estimate::UNVOICED;
     };
     let correlation_q15 = sqrt_approx(refined.correlation_q15.max(0) << 13);
@@ -77,7 +77,7 @@ pub(crate) fn estimate(input: &[i16], history: History, settings: Search) -> Est
             LAGS_STAGE2.map(|row| refined.lag as i32 + i32::from(row[refined.contour])),
         )
     } else {
-        let (lag, contour) = analysis_stage3::search(input, refined.lag, settings);
+        let (lag, contour) = stage3::search(input, refined.lag, settings);
         (
             lag,
             contour,

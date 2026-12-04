@@ -1,4 +1,5 @@
-//! Standard noise shaping quantization, with one decision per sample.
+//! Standard noise shaping quantization, with one decision per sample
+//! (`SKP_Silk_NSQ`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
@@ -8,7 +9,7 @@ use super::{
     state::{Feedback, LPC_HISTORY_LENGTH, LtpScratch, Subframe, scale_short_term},
 };
 use crate::codec::define::{MAX_FRAME_LENGTH, MAX_SUBFRAME_LENGTH, NB_SUBFR};
-use crate::dsp::prediction::scale_to_pcm;
+use crate::dsp::filter::scale_to_pcm;
 use crate::fixed::{add32, lshift32, rand32, rshift_round32, smlawb, smulbb, sub32};
 
 impl NsqState {

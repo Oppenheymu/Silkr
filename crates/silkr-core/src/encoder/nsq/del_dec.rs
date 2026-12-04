@@ -1,10 +1,8 @@
-//! Delayed decision NSQ frame processing and pending sample history.
+//! Delayed decision NSQ frame processing and pending sample history
+//! (`SKP_Silk_NSQ_del_dec`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
-
-#[path = "del_dec_core.rs"]
-mod search;
 
 use super::{
     FrameControl, NsqState,
@@ -15,25 +13,31 @@ use crate::codec::{
         LTP_ORDER, MAX_DEL_DEC_STATES, MAX_FRAME_LENGTH, MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH,
         NB_SUBFR,
     },
-    state::SignalType,
+    params::SignalType,
 };
-use crate::dsp::prediction::scale_to_pcm;
+use crate::dsp::filter::scale_to_pcm;
 use crate::fixed::{add32, smulww};
 
-const DECISION_MASK: usize = DECISION_DELAY - 1;
-const EXPIRED_PATH_PENALTY_Q10: i32 = i32::MAX >> 4;
+pub(super) const DECISION_MASK: usize = DECISION_DELAY - 1;
+pub(super) const EXPIRED_PATH_PENALTY_Q10: i32 = i32::MAX >> 4;
 
 #[derive(Clone, Copy, Default)]
-struct PendingSample {
-    seed: i32,
-    pulse_q10: i32,
-    reconstructed_q10: i32,
-    prediction_q16: i32,
-    shaping_q10: i32,
+pub(super) struct PendingSample {
+    pub(super) seed: i32,
+    pub(super) pulse_q10: i32,
+    pub(super) reconstructed_q10: i32,
+    pub(super) prediction_q16: i32,
+    pub(super) shaping_q10: i32,
 }
 
 impl PendingSample {
-    fn write(self, state: &mut NsqState, pulses: &mut [i8], index: usize, gain_q16: i32) {
+    pub(super) fn write(
+        self,
+        state: &mut NsqState,
+        pulses: &mut [i8],
+        index: usize,
+        gain_q16: i32,
+    ) {
         let history_index = pulses.len() + index;
         pulses[index] = (self.pulse_q10 >> 10) as i8;
         state.reconstructed[history_index] = scale_to_pcm(self.reconstructed_q10, gain_q16);
@@ -41,14 +45,14 @@ impl PendingSample {
     }
 }
 
-struct Path {
-    pending: [PendingSample; DECISION_DELAY],
-    lpc_q14: [i32; LPC_BUFFER_LENGTH],
-    ar_q14: [i32; MAX_LPC_ORDER],
-    lf_ar_q12: i32,
-    seed: i32,
-    initial_seed: i32,
-    cost_q10: i32,
+pub(super) struct Path {
+    pub(super) pending: [PendingSample; DECISION_DELAY],
+    pub(super) lpc_q14: [i32; LPC_BUFFER_LENGTH],
+    pub(super) ar_q14: [i32; MAX_LPC_ORDER],
+    pub(super) lf_ar_q12: i32,
+    pub(super) seed: i32,
+    pub(super) initial_seed: i32,
+    pub(super) cost_q10: i32,
 }
 
 impl Path {
@@ -82,14 +86,14 @@ impl Path {
     }
 }
 
-struct DelayedDecision<'a> {
-    paths: &'a mut [Path],
+pub(super) struct DelayedDecision<'a> {
+    pub(super) paths: &'a mut [Path],
     // All paths use the same gain for a given ring slot.
-    gains_q16: [i32; DECISION_DELAY],
-    newest: usize,
-    delay: usize,
-    segment_start: usize,
-    warping_q16: i32,
+    pub(super) gains_q16: [i32; DECISION_DELAY],
+    pub(super) newest: usize,
+    pub(super) delay: usize,
+    pub(super) segment_start: usize,
+    pub(super) warping_q16: i32,
 }
 
 impl NsqState {

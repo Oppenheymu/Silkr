@@ -3,18 +3,34 @@
 // Derived from SKP_Silk_encode_frame_FIX.c in the Skype SILK SDK 1.0.9.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-pub(crate) mod slots;
-
 use crate::codec::{
     define::{MAX_LBRR_DELAY, MAX_PACKET_BYTES},
-    state::{EncodeParameters, FrameTermination},
+    params::{EncodeParameters, FrameTermination},
 };
 use crate::fixed::fix_const;
 use crate::lpc::gain::{MAX_GAIN_INDEX, dequantize};
 use crate::{Complexity, InternalSampleRate};
 
 use super::{control::EncoderControl, frame::Analysis, nsq::NsqState};
-use slots::{LbrrSlot, LbrrUsage};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LbrrUsage {
+    None,
+    NextPacket,
+    TwoPacketsLater,
+}
+
+pub(crate) struct LbrrSlot {
+    pub(crate) payload: [u8; MAX_PACKET_BYTES],
+    pub(crate) bytes: usize,
+    pub(crate) usage: LbrrUsage,
+}
+
+pub(crate) fn reset_slots(slots: &mut [LbrrSlot; MAX_LBRR_DELAY]) {
+    for slot in slots {
+        slot.usage = LbrrUsage::None;
+    }
+}
 
 const LBRR_ACTIVITY_Q8: i32 = fix_const(0.5_f32 as f64, 8);
 
@@ -42,7 +58,7 @@ impl Default for Redundancy {
 
 impl Redundancy {
     pub(super) fn reset_packet_size(&mut self) {
-        slots::reset(&mut self.slots);
+        reset_slots(&mut self.slots);
     }
 
     pub(super) fn reset_for_rate_change(&mut self) {

@@ -7,13 +7,10 @@ use silkr_oracle::oracle::pitch_enc as sdk;
 #[path = "pitch_enc/pcm.rs"]
 mod fixtures;
 
-use codec::{define::frame_length, state::SignalType};
+use crate::pitch::analysis::{Search, estimate, scaling_shift};
+use codec::{define::frame_length, params::SignalType};
 use dsp::sine_window::{Slope, apply};
-use encode::{
-    Estimate, History, Settings,
-    analysis::{Search, estimate, scaling_shift},
-    find_pitch_lags,
-};
+use encode::{Estimate, History, Settings, find_pitch_lags};
 use fixtures::{noise, pcm};
 use tables::pitch_est::{LAGS_STAGE2, LAGS_STAGE3, STAGE3_OFFSETS, STAGE3_RANGES, STAGE3_SIZES};
 

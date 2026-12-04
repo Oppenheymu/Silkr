@@ -1,15 +1,14 @@
-//! NLSF weighting and multistage vector quantization.
+//! NLSF weighting and multistage vector quantization
+//! (`SKP_Silk_NLSF_MSVQ_encode_FIX` and `SKP_Silk_NLSF_VQ_weights_laroia`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use super::nlsf::{
-    NLSF_RANGE_Q15, NO_INTERPOLATION_Q2, decode, interpolate, prediction::nlsf_to_stable_lpc,
-};
+use super::{NLSF_RANGE_Q15, NO_INTERPOLATION_Q2, decode, interpolate, to_lpc::nlsf_to_stable_lpc};
 use crate::Complexity;
 use crate::codec::{
     define::{LPC_COEFFICIENT_SETS, NLSF_MSVQ_MAX_CB_STAGES},
-    state::SignalType,
+    params::SignalType,
 };
 use crate::dsp::sort::insertion_sort_increasing;
 use crate::fixed::{add_pos_sat32, fix_const, smlabb, smlawb, smulbb, smulwb, sub32};

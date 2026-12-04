@@ -6,10 +6,10 @@
 use crate::codec::define::{
     CNG_BUF_MASK_MAX, MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, NB_SUBFR,
 };
-use crate::dsp::prediction::scale_to_pcm;
+use crate::dsp::filter::scale_to_pcm;
 use crate::fixed::{rand32, smlawb, sub32};
 use crate::lpc::{
-    nlsf::prediction::nlsf_to_stable_lpc,
+    nlsf::to_lpc::nlsf_to_stable_lpc,
     synthesis::{synthesis_filter, synthesis_order16},
 };
 

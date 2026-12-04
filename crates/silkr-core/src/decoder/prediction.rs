@@ -4,7 +4,7 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::codec::define::{DEC_LPC_HISTORY_LENGTH, LTP_ORDER, MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH};
-use crate::dsp::prediction::prediction_tap_sum;
+use crate::dsp::filter::prediction_tap_sum;
 use crate::fixed::{add32, lshift32, rshift_round32};
 
 /// Reads the five LTP taps ending at the lagged sample plus two.

@@ -3,12 +3,12 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-#[path = "analysis.rs"]
-pub(crate) mod analysis;
+pub(crate) use super::analysis::Estimate;
+use super::analysis::{Search, estimate};
 use crate::codec::define::{
     MAX_FRAME_LENGTH, MAX_LPC_ORDER, MIN_LPC_ORDER, PITCH_WHITE_NOISE_FRACTION, frame_length,
 };
-use crate::codec::state::SignalType;
+use crate::codec::params::SignalType;
 use crate::dsp::sine_window::{Slope, apply};
 use crate::dsp::{correlation::autocorr, filter::ma_prediction, math::divide_q};
 use crate::fixed::{fix_const, sat16, smlabb, smlawb};
@@ -17,9 +17,6 @@ use crate::lpc::{
     reflection::{k2a, schur},
 };
 use crate::{Complexity, InternalSampleRate};
-
-pub(crate) use analysis::Estimate;
-use analysis::{Search, estimate};
 
 pub(crate) const LOOKAHEAD_MS: usize = 2;
 pub(crate) const MAX_LOOKAHEAD: usize =

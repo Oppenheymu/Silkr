@@ -1,7 +1,7 @@
 use crate::{MAX_PACKET_BYTES, fixed};
 use silkr_oracle::oracle::decoder_core as sdk;
 
-use crate::encoder::lbrr::slots::{self, LbrrSlot, LbrrUsage};
+use crate::encoder::lbrr::{LbrrSlot, LbrrUsage, reset_slots};
 
 #[test]
 fn lbrr_reset_clears_usage_and_preserves_each_payload() {
@@ -30,7 +30,7 @@ fn lbrr_reset_clears_usage_and_preserves_each_payload() {
         },
     });
     for _ in 0..2 {
-        slots::reset(&mut slots);
+        reset_slots(&mut slots);
         sdk::reset_lbrr(&mut native);
         for (actual, expected) in slots.iter().zip(&native) {
             assert_eq!(actual.payload, expected.payload);

@@ -4,7 +4,7 @@
 use crate::codec::define::{FRAME_DURATION_MS, MAX_FRAME_LENGTH};
 use crate::dsp::{filter::biquad, vector::sum_sqr_shift};
 use crate::fixed::{add_pos_sat32, smulbb};
-use crate::tables::misc::{SWB_DETECT_A_HP_Q13, SWB_DETECT_B_HP_Q13};
+use crate::tables::filters::{SWB_DETECT_A_HP_Q13, SWB_DETECT_B_HP_Q13};
 
 const SECTIONS: usize = SWB_DETECT_B_HP_Q13.len();
 const ENERGY_PER_SAMPLE_THRESHOLD: i32 = 10;

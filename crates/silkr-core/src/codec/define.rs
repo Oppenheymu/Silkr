@@ -2,9 +2,8 @@
 
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::InternalSampleRate;
+pub(crate) use crate::options::{FRAME_DURATION_MS, InternalSampleRate, samples_per_frame};
 
-pub const FRAME_DURATION_MS: u64 = 20;
 pub const MAX_FRAMES_PER_PACKET: usize = 5;
 pub const MAX_PACKET_BYTES: usize = 1024;
 
@@ -38,10 +37,6 @@ pub(crate) const MAX_PULSES: usize = 18;
 
 pub(crate) const fn frame_length(rate: InternalSampleRate) -> usize {
     samples_per_frame(rate.hz())
-}
-
-pub(crate) const fn samples_per_frame(rate_hz: u32) -> usize {
-    rate_hz as usize * FRAME_DURATION_MS as usize / 1000
 }
 
 pub(crate) const fn lpc_order(rate: InternalSampleRate) -> usize {

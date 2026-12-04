@@ -1,14 +1,15 @@
-//! LPC-to-NLSF conversion by interleaved polynomial root search.
+//! LPC-to-NLSF conversion by interleaved polynomial root search
+//! (`SKP_Silk_A2NLSF`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use core::num::NonZeroI32;
 
-use super::bandwidth::expand_i32;
-use super::nlsf::NLSF_RANGE_Q15;
+use super::NLSF_RANGE_Q15;
 use crate::codec::define::{MAX_LPC_ORDER, UNITY_Q16};
 use crate::fixed::{abs32, add32, div32, lshift32, rshift_round32, smlaww, sub32};
+use crate::lpc::bandwidth::expand_i32;
 use crate::tables::lsf_cos::LSF_COS_Q12;
 
 const BISECTIONS: u32 = 3;

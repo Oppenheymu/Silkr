@@ -5,7 +5,7 @@
 
 use crate::codec::{
     define::{MAX_FRAME_LENGTH, NB_SUBFR, frame_length, lpc_order},
-    state::{EncodeParameters, SignalType, VoicedParameters},
+    params::{EncodeParameters, SignalType, VoicedParameters},
 };
 use crate::fixed::fix_const;
 use crate::pitch::encode::{self, Estimate};
@@ -13,7 +13,7 @@ use crate::pitch::encode::{self, Estimate};
 use super::{
     control::EncoderControl,
     nsq::{FrameControl, NsqState},
-    pred::{gains, pred_coefs},
+    prediction::{coefs, gains},
     shaping::{self, AnalysisInput, Pitch},
     state::EncoderState,
     vad::VadOutput,
@@ -28,7 +28,7 @@ pub(super) struct Analysis {
     pub(super) activity_q8: i32,
     weighted: [i16; MAX_FRAME_LENGTH],
     shape: shaping::Parameters,
-    prediction: pred_coefs::Prediction,
+    prediction: coefs::Prediction,
     gains: gains::Gains,
     lags: [usize; NB_SUBFR],
 }
@@ -109,12 +109,12 @@ impl EncoderState {
             &shape,
         );
         let lags = pitch.pitch_out.map(|lag| lag as usize);
-        let prediction = pred_coefs::find_pred_coefs(
+        let prediction = coefs::find_pred_coefs(
             &self.signal.0[..2 * frame],
             &residual[..2 * frame],
             (pitch.signal == SignalType::Voiced).then_some(lags),
             shape.gains_q16,
-            pred_coefs::Settings {
+            coefs::Settings {
                 rate: control.rate,
                 complexity: control.options.complexity,
                 first_frame_after_reset: self.first_frame,

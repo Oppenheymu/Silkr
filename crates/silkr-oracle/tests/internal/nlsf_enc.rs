@@ -4,11 +4,12 @@ use silkr_oracle::oracle::nlsf_enc as sdk;
 #[path = "nlsf_enc/pcm.rs"]
 mod pcm;
 
+use crate::encoder::prediction::ltp::nearest_weighted;
 use codec::{
     define::{LTP_ORDER, MAX_LPC_ORDER, MIN_LPC_ORDER},
-    state::SignalType,
+    params::SignalType,
 };
-use lpc::{nlsf_quantize as quantizer, vq::nearest_weighted};
+use lpc::nlsf::quantize as quantizer;
 use tables::{
     ltp::{GAIN_RATES_Q6, GAIN_VECTORS_Q14},
     nlsf::{CB0_10, CB0_16, CB1_10, CB1_16, Codebook},

@@ -1,5 +1,5 @@
 use super::{InternalSampleRate, sdk};
-use crate::codec::{define::*, state::SignalType};
+use crate::codec::{define::*, params::SignalType};
 use crate::decoder::{
     cng, plc,
     state::{DecoderControl, DecoderState, NlsfCodebooks},

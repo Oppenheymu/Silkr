@@ -1,4 +1,5 @@
-//! Conversion from Q15 NLSFs to Q12 LPC prediction coefficients.
+//! Conversion from Q15 NLSFs to Q12 LPC prediction coefficients
+//! (`SKP_Silk_NLSF2A` and `SKP_Silk_NLSF2A_stable`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.

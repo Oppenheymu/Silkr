@@ -1,3 +1,6 @@
+//! Quantized frame parameters and bitstream enums
+//! (from `SKP_Silk_structs.h` and `SKP_Silk_define.h`).
+
 use crate::InternalSampleRate;
 
 use super::define::{NB_SUBFR, NLSF_MSVQ_MAX_CB_STAGES};

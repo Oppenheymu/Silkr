@@ -7,9 +7,9 @@ use crate::codec::{
     define::{
         MAX_NB_SHELL_BLOCKS, MAX_PULSES, N_RATE_LEVELS, SHELL_CODEC_FRAME_LENGTH as BLOCK_LEN,
     },
-    state::SignalType,
+    params::SignalType,
 };
-use crate::tables::{misc::LSB_CDF, pulses::*};
+use crate::tables::{entropy::LSB_CDF, pulses::*};
 
 use super::{
     range::{RangeDecoder, RangeEncoder, RangeError},

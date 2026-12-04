@@ -1,14 +1,14 @@
 use crate::encoder::nsq;
 use crate::{
     InternalSampleRate, codec, fixed,
-    tables::{ltp::GAIN_VECTORS_Q14, misc::LTP_SCALES_Q14},
+    tables::ltp::{GAIN_VECTORS_Q14, LTP_SCALES_Q14},
 };
 use alloc::{vec, vec::Vec};
 use silkr_oracle::oracle::nsq as sdk;
 
 use codec::{
     define::{LTP_ORDER, MAX_LPC_ORDER, NB_SUBFR, frame_length, lpc_order},
-    state::SignalType,
+    params::SignalType,
 };
 use nsq::{FrameControl, NsqState};
 

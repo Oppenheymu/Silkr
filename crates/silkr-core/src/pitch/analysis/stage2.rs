@@ -1,9 +1,10 @@
-//! Normalized contour search on the 8 kHz subframes.
+//! Normalized contour search on the 8 kHz subframes
+//! (stage 2 of `SKP_Silk_pitch_analysis_core`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use super::analysis_stage1::{Candidates, LAG_SLOTS};
+use super::stage1::{Candidates, LAG_SLOTS};
 use super::{
     HALF_8_KHZ, History, LENGTH_8_KHZ, MIN_LAG_8_KHZ, SUBFRAME_8_KHZ, Search, scaled_ratio,
     scaling_shift,

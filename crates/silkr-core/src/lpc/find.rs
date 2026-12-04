@@ -4,10 +4,9 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use super::{
-    a2nlsf::lpc_to_nlsf,
     bandwidth::expand_i32,
     burg::modified_burg,
-    nlsf::{NO_INTERPOLATION_Q2, interpolate, prediction::nlsf_to_stable_lpc},
+    nlsf::{NO_INTERPOLATION_Q2, from_lpc::lpc_to_nlsf, interpolate, to_lpc::nlsf_to_stable_lpc},
 };
 use crate::codec::define::{MAX_LPC_ORDER, MAX_SUBFRAME_LENGTH, NB_SUBFR};
 use crate::dsp::{filter::lpc_analysis_filter, vector::sum_sqr_shift};

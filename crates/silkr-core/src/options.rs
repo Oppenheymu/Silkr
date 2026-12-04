@@ -1,5 +1,10 @@
 use crate::Error;
-use crate::codec::define;
+
+pub const FRAME_DURATION_MS: u64 = 20;
+
+pub(crate) const fn samples_per_frame(rate_hz: u32) -> usize {
+    rate_hz as usize * FRAME_DURATION_MS as usize / 1000
+}
 
 pub(crate) const MAX_API_FRAME_LENGTH: usize = SampleRate::Hz48000.samples_per_frame();
 
@@ -23,7 +28,7 @@ impl SampleRate {
     }
 
     pub const fn samples_per_frame(self) -> usize {
-        define::samples_per_frame(self.hz())
+        samples_per_frame(self.hz())
     }
 }
 

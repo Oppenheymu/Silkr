@@ -1,16 +1,17 @@
-//! Per-sample candidate generation, pruning, and delayed commitment.
+//! Per-sample candidate generation, pruning, and delayed commitment
+//! (`SKP_Silk_nsq_del_dec_scale_states` and core loop of `SKP_Silk_NSQ_del_dec`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use super::super::{
+use super::del_dec::{
+    DECISION_MASK, DelayedDecision, EXPIRED_PATH_PENALTY_Q10, Path, PendingSample,
+};
+use super::{
     NsqState, long_term_prediction, short_term_prediction,
     state::{LPC_HISTORY_LENGTH, LtpScratch, Subframe},
 };
-use super::{
-    DECISION_MASK, DelayedDecision, EXPIRED_PATH_PENALTY_Q10, MAX_DEL_DEC_STATES, Path,
-    PendingSample,
-};
+use crate::codec::define::MAX_DEL_DEC_STATES;
 use crate::fixed::{
     add_lshift32, add_rshift32, add32, lshift32, mul32, rand32, rshift_round32, smlabb, smlawb,
     smulbb, sub_lshift32, sub_rshift32, sub32,

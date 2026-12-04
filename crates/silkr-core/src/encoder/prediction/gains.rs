@@ -3,14 +3,14 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::{define::NB_SUBFR, state::SignalType};
+use crate::codec::{define::NB_SUBFR, params::SignalType};
 use crate::dsp::math::{log2lin, sigm_q15, sqrt_approx};
 use crate::fixed::{
     add_sat32, add32, fix_const, lshift_sat32, lshift32, rshift_round32, rshift32, smlawb, smlaww,
     smmul, smulbb, smulwb, smulww, sub32,
 };
 use crate::lpc::gain::quantize;
-use crate::tables::misc::QUANTIZATION_OFFSETS_Q10;
+use crate::tables::rate_control::QUANTIZATION_OFFSETS_Q10;
 
 use super::residual::Energies;
 

@@ -3,7 +3,7 @@ use crate::{codec, encoder::shaping};
 use alloc::{vec, vec::Vec};
 use silkr_oracle::oracle::shaping as sdk;
 
-use codec::{define::frame_length, state::SignalType};
+use codec::{define::frame_length, params::SignalType};
 use shaping::{AnalysisInput, AnalysisState, Parameters, Pitch, Settings, prefilter::Prefilter};
 
 const RATES: [(InternalSampleRate, [i32; 3]); 4] = [

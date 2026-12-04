@@ -6,7 +6,7 @@
 use super::{HIGH_RATE_INPUT_TILT_Q12, INPUT_TILT_Q26, Parameters, Pitch, Settings, UNITY_Q14};
 use crate::codec::{
     define::{MAX_LPC_ORDER, NB_SUBFR},
-    state::SignalType,
+    params::SignalType,
 };
 use crate::fixed::{
     lshift32, rshift_round32, sat16, smlabb, smlabt, smlawb, smulbb, smulwb, smulwt, sub32,

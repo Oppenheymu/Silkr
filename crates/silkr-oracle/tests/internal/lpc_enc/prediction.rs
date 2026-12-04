@@ -1,7 +1,7 @@
 use super::{AlignedPcm, ORDERS, PCM_CAPACITY, fill_pcm, fixed, sdk, words};
 use crate::codec::define::{MAX_FRAME_LENGTH, MAX_SUBFRAME_LENGTH, NB_SUBFR};
 use crate::dsp::correlation;
-use crate::lpc::{a2nlsf::lpc_to_nlsf, burg::modified_burg, reflection};
+use crate::lpc::{burg::modified_burg, nlsf::from_lpc::lpc_to_nlsf, reflection};
 use alloc::vec;
 
 #[test]

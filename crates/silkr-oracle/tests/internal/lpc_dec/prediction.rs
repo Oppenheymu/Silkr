@@ -1,5 +1,5 @@
 use super::{MAX_LPC_ORDER, MIN_LPC_ORDER, fixed, nlsf, random_words, sdk};
-use crate::lpc::{bandwidth, nlsf::prediction, pred_gain};
+use crate::lpc::{bandwidth, nlsf::to_lpc as prediction, pred_gain};
 use crate::tables::nlsf::{CB0_10, CB0_16, Codebook};
 
 #[test]

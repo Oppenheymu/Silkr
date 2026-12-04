@@ -4,7 +4,7 @@ use crate::codec::{
         MAX_FRAME_LENGTH, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, NLSF_MSVQ_MAX_CB_STAGES,
         frame_length,
     },
-    state::{DecodeParameters, EncodeParameters, FrameTermination, VoicedParameters},
+    params::{DecodeParameters, EncodeParameters, FrameTermination, VoicedParameters},
 };
 use crate::entropy::{
     parameters::{ParameterDecoder, ParameterEncoder},

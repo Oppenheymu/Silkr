@@ -8,14 +8,14 @@ use crate::codec::{
         LPC_COEFFICIENT_SETS, LTP_HISTORY_LENGTH, LTP_ORDER, MAX_FRAME_LENGTH, MAX_LPC_ORDER,
         MAX_SUBFRAME_LENGTH, NB_SUBFR, UNITY_Q16,
     },
-    state::SignalType,
+    params::SignalType,
 };
 use crate::dsp::{
     filter::ma_prediction,
     math::{divide_q, inverse_q},
 };
 use crate::fixed::{add32, lshift32, smlawb, smlawt, smulbb, smulwb, smulww, sub32};
-use crate::tables::misc::QUANTIZATION_OFFSETS_Q10;
+use crate::tables::rate_control::QUANTIZATION_OFFSETS_Q10;
 
 pub(super) const DECISION_DELAY: usize = 32;
 pub(super) const LPC_HISTORY_LENGTH: usize = if MAX_LPC_ORDER > DECISION_DELAY {

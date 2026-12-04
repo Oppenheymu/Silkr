@@ -1,13 +1,13 @@
 //! Noise shaping quantization for the fixed-point encoder.
 
 mod del_dec;
-#[path = "nsq.rs"]
+mod del_dec_search;
 mod standard;
 mod state;
 
 pub(crate) use state::{FrameControl, NsqState};
 
-use crate::{codec::define::LTP_ORDER, dsp::prediction::prediction_tap_sum};
+use crate::{codec::define::LTP_ORDER, dsp::filter::prediction_tap_sum};
 
 fn short_term_prediction(history_q14: &[i32], coefficients_q12: &[i16]) -> i32 {
     let start = history_q14.len() - coefficients_q12.len();

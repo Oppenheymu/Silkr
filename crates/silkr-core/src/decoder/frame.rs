@@ -3,7 +3,7 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-use crate::codec::{define::*, state::DecodeParameters};
+use crate::codec::{define::*, params::DecodeParameters};
 use crate::dsp::filter::biquad;
 use crate::lpc::{bandwidth::expand_q12, gain::dequantize, nlsf};
 use crate::pitch::decode_pitch;
@@ -120,10 +120,10 @@ fn reconstruct_lpc<const ORDER: usize>(
 ) -> Option<()> {
     let previous = previous.first_chunk_mut::<ORDER>()?;
     let frequencies = nlsf::decode(codebook, indices)?;
-    let second = nlsf::prediction::nlsf_to_stable_lpc(&frequencies);
+    let second = nlsf::to_lpc::nlsf_to_stable_lpc(&frequencies);
     let first = if interp < 4 {
         let interpolated = nlsf::interpolate(previous, &frequencies, interp);
-        nlsf::prediction::nlsf_to_stable_lpc(&interpolated)
+        nlsf::to_lpc::nlsf_to_stable_lpc(&interpolated)
     } else {
         second
     };

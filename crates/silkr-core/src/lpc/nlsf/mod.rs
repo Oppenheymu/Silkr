@@ -3,7 +3,9 @@
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
-pub(crate) mod prediction;
+pub(crate) mod from_lpc;
+pub(crate) mod quantize;
+pub(crate) mod to_lpc;
 
 use crate::InternalSampleRate;
 use crate::codec::define::{MAX_LPC_ORDER, MIN_LPC_ORDER, SIGNAL_TYPE_COUNT};

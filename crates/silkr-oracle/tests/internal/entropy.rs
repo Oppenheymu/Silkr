@@ -14,7 +14,7 @@ use codec::{
         MAX_FRAME_LENGTH, MAX_PACKET_BYTES, MAX_PULSES, N_RATE_LEVELS,
         SHELL_CODEC_FRAME_LENGTH as BLOCK_LEN,
     },
-    state::SignalType,
+    params::SignalType,
 };
 use entropy::{
     pulses,
@@ -146,7 +146,7 @@ fn pulses_match_sdk_for_silence_sparse_dense_and_extreme_excitation() {
 #[test]
 fn excess_pulse_escapes_and_amplitudes_report_sdk_errors() {
     use tables::{
-        misc::LSB_CDF,
+        entropy::LSB_CDF,
         pulses::{PULSES_PER_BLOCK_CDF, RATE_LEVELS_CDF},
     };
 

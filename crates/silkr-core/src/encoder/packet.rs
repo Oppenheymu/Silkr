@@ -6,7 +6,7 @@
 use crate::Error;
 use crate::codec::{
     define::{FRAME_DURATION_MS, MAX_FRAME_LENGTH, MAX_PACKET_BYTES, frame_length},
-    state::FrameTermination,
+    params::FrameTermination,
 };
 use crate::entropy::parameters::ParameterEncoder;
 

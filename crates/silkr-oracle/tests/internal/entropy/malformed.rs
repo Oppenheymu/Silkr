@@ -2,7 +2,7 @@ use super::parameters::{compare_metadata, frame_params, sdk_frame};
 use super::{InternalSampleRate, random, sdk};
 use crate::codec::{
     define::{MAX_FRAME_LENGTH, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, frame_length},
-    state::FrameTermination,
+    params::FrameTermination,
 };
 use crate::entropy::{parameters::ParameterDecoder, range::RangeError};
 use alloc::{vec, vec::Vec};

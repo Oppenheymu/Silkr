@@ -1,5 +1,5 @@
 use super::{MAX_LPC_ORDER, MIN_LPC_ORDER, random_words, sdk};
-use crate::lpc::{nlsf::prediction::nlsf_to_stable_lpc, synthesis};
+use crate::lpc::{nlsf::to_lpc::nlsf_to_stable_lpc, synthesis};
 
 #[test]
 fn synthesis_matches_sdk_for_pcm_and_boundary_states() {

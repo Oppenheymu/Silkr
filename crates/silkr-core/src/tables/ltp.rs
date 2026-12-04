@@ -129,3 +129,5 @@ pub(crate) static GAIN_RATES_Q6: [&[i16]; 3] = [
 ];
 pub(crate) static GAIN_VECTORS_Q14: [&[[i16; LTP_ORDER]]; 3] =
     [&LTP_GAIN_VQ_0_Q14, &LTP_GAIN_VQ_1_Q14, &LTP_GAIN_VQ_2_Q14];
+
+pub(crate) static LTP_SCALES_Q14: [i16; 3] = [15565, 11469, 8192];

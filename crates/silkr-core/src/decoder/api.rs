@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use crate::codec::{
     define::{MAX_FRAME_LENGTH, NO_LBRR_THRESHOLD},
-    state::DecodeParameters,
+    params::DecodeParameters,
 };
 use crate::options::MAX_API_FRAME_LENGTH;
 use crate::resampler::Resampler;

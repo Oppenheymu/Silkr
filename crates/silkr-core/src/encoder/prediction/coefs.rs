@@ -1,4 +1,5 @@
-//! Frame prediction from PCM, pitch analysis, and unquantized shaping gains.
+//! Frame prediction from PCM, pitch analysis, and unquantized shaping gains
+//! (`SKP_Silk_find_pred_coefs_FIX`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
@@ -8,11 +9,14 @@ use crate::codec::{
         LPC_COEFFICIENT_SETS, MAX_FRAME_LENGTH, MAX_LPC_ORDER, NB_SUBFR, NLSF_MSVQ_MAX_CB_STAGES,
         frame_length, lpc_order,
     },
-    state::SignalType,
+    params::SignalType,
 };
 use crate::dsp::{math::divide_q, vector::scale_copy_vector16};
 use crate::fixed::{fix_const, smulwb};
-use crate::lpc::{find::find_lpc, nlsf::NlsfCodebooks, nlsf_quantize};
+use crate::lpc::{
+    find::find_lpc,
+    nlsf::{NlsfCodebooks, quantize as nlsf_quantize},
+};
 use crate::tables::nlsf::Codebook;
 use crate::{Complexity, InternalSampleRate};
 

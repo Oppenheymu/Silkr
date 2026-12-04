@@ -1,4 +1,5 @@
-//! Coarse lag search on low-pass filtered 4 kHz PCM.
+//! Coarse lag search on low-pass filtered 4 kHz PCM
+//! (stage 1 of `SKP_Silk_pitch_analysis_core`).
 
 // Derived from the Skype SILK SDK 1.0.9 fixed-point implementation.
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.

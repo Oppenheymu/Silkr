@@ -4,7 +4,7 @@
 use crate::codec::define::{FRAME_DURATION_MS, UNITY_Q16};
 use crate::dsp::filter::biquad_alt;
 use crate::fixed::{add32, smlawb, sub32};
-use crate::tables::misc::{TRANSITION_LP_A_Q28, TRANSITION_LP_B_Q28};
+use crate::tables::filters::{TRANSITION_LP_A_Q28, TRANSITION_LP_B_Q28};
 
 const LAST_TAP: usize = TRANSITION_LP_B_Q28.len() - 1;
 

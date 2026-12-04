@@ -8,9 +8,9 @@ mod models;
 use crate::InternalSampleRate;
 use crate::codec::{
     define::{LTP_ORDER, MAX_FRAME_LENGTH, MAX_FRAMES_PER_PACKET, NB_SUBFR, frame_length},
-    state::{DecodeParameters, EncodeParameters, FrameTermination, SignalType, VoicedParameters},
+    params::{DecodeParameters, EncodeParameters, FrameTermination, SignalType, VoicedParameters},
 };
-use crate::tables::{ltp, misc};
+use crate::tables::{entropy as tables_entropy, ltp};
 
 use super::{
     pulses,
@@ -70,11 +70,11 @@ impl<'a> ParameterEncoder<'a> {
         let coder = &mut self.coder;
         let previous = self.history.previous_type_offset;
         if previous.is_none() {
-            let rate = misc::SAMPLING_RATES_KHZ
+            let rate = tables_entropy::SAMPLING_RATES_KHZ
                 .iter()
                 .position(|&khz| khz as u32 * 1000 == self.rate.hz())
                 .ok_or(RangeError::IllegalSamplingRate)?;
-            coder.encode(rate, &misc::SAMPLING_RATES_CDF)?;
+            coder.encode(rate, &tables_entropy::SAMPLING_RATES_CDF)?;
         }
 
         let signal = params.signal_type();
@@ -89,7 +89,10 @@ impl<'a> ParameterEncoder<'a> {
             };
             model.encode(coder, index)?;
         }
-        coder.encode(params.nlsf_interp_q2, &misc::NLSF_INTERPOLATION_FACTOR_CDF)?;
+        coder.encode(
+            params.nlsf_interp_q2,
+            &tables_entropy::NLSF_INTERPOLATION_FACTOR_CDF,
+        )?;
         if let Some(voiced) = params.voiced {
             lag_model(self.rate).encode(coder, voiced.lag_index)?;
             pitch_contour_model(self.rate).encode(coder, voiced.contour_index)?;
@@ -97,12 +100,12 @@ impl<'a> ParameterEncoder<'a> {
             for index in voiced.ltp_indices {
                 coder.encode(index, ltp::GAIN_CDFS[voiced.periodicity_index])?;
             }
-            coder.encode(voiced.ltp_scale_index, &misc::LTP_SCALE_CDF)?;
+            coder.encode(voiced.ltp_scale_index, &tables_entropy::LTP_SCALE_CDF)?;
         }
-        coder.encode(params.seed, &misc::SEED_CDF)?;
+        coder.encode(params.seed, &tables_entropy::SEED_CDF)?;
         pulses::encode(coder, excitation, signal, params.quant_offset)?;
-        coder.encode(usize::from(params.vad), &misc::VAD_FLAG_CDF)?;
-        coder.encode(termination as usize, &misc::FRAME_TERMINATION_CDF)?;
+        coder.encode(usize::from(params.vad), &tables_entropy::VAD_FLAG_CDF)?;
+        coder.encode(termination as usize, &tables_entropy::FRAME_TERMINATION_CDF)?;
         self.history.advance(type_offset, termination);
         Ok(())
     }
@@ -149,10 +152,10 @@ impl<'a> ParameterDecoder<'a> {
             Some(rate) => rate,
             None => {
                 let index = coder.decode(
-                    &misc::SAMPLING_RATES_CDF,
-                    misc::SAMPLING_RATES_OFFSET as usize,
+                    &tables_entropy::SAMPLING_RATES_CDF,
+                    tables_entropy::SAMPLING_RATES_OFFSET as usize,
                 )?;
-                let hz = misc::SAMPLING_RATES_KHZ[index] as u32 * 1000;
+                let hz = tables_entropy::SAMPLING_RATES_KHZ[index] as u32 * 1000;
                 match InternalSampleRate::try_from(hz) {
                     Ok(rate) => rate,
                     Err(_) => return coder.fail(RangeError::IllegalSamplingRate),
@@ -185,23 +188,29 @@ impl<'a> ParameterDecoder<'a> {
             *index = model.decode(coder)?;
         }
         indices.nlsf_interp_q2 = coder.decode(
-            &misc::NLSF_INTERPOLATION_FACTOR_CDF,
-            misc::NLSF_INTERPOLATION_FACTOR_OFFSET as usize,
+            &tables_entropy::NLSF_INTERPOLATION_FACTOR_CDF,
+            tables_entropy::NLSF_INTERPOLATION_FACTOR_OFFSET as usize,
         )?;
         if signal == SignalType::Voiced {
             indices.voiced = Some(decode_voiced(coder, rate)?);
         }
-        indices.seed = coder.decode(&misc::SEED_CDF, misc::SEED_OFFSET as usize)?;
+        indices.seed = coder.decode(
+            &tables_entropy::SEED_CDF,
+            tables_entropy::SEED_OFFSET as usize,
+        )?;
         let rate_level = pulses::decode(
             coder,
             &mut excitation[..frame_length(rate)],
             signal,
             indices.quant_offset,
         )?;
-        indices.vad = coder.decode(&misc::VAD_FLAG_CDF, misc::VAD_FLAG_OFFSET as usize)? != 0;
+        indices.vad = coder.decode(
+            &tables_entropy::VAD_FLAG_CDF,
+            tables_entropy::VAD_FLAG_OFFSET as usize,
+        )? != 0;
         let termination = match coder.decode(
-            &misc::FRAME_TERMINATION_CDF,
-            misc::FRAME_TERMINATION_OFFSET as usize,
+            &tables_entropy::FRAME_TERMINATION_CDF,
+            tables_entropy::FRAME_TERMINATION_OFFSET as usize,
         )? {
             0 => FrameTermination::Last,
             1 => FrameTermination::More,
@@ -254,7 +263,10 @@ fn decode_voiced(
         contour_index,
         periodicity_index,
         ltp_indices,
-        ltp_scale_index: coder.decode(&misc::LTP_SCALE_CDF, misc::LTP_SCALE_OFFSET as usize)?,
+        ltp_scale_index: coder.decode(
+            &tables_entropy::LTP_SCALE_CDF,
+            tables_entropy::LTP_SCALE_OFFSET as usize,
+        )?,
     })
 }
 
@@ -275,7 +287,7 @@ impl DecodeParameters {
             .map_or(([[0; LTP_ORDER]; NB_SUBFR], 0), |voiced| {
                 let book = ltp::GAIN_VECTORS_Q14[voiced.periodicity_index];
                 let coefficients = voiced.ltp_indices.map(|index| book[index]);
-                (coefficients, misc::LTP_SCALES_Q14[voiced.ltp_scale_index])
+                (coefficients, ltp::LTP_SCALES_Q14[voiced.ltp_scale_index])
             })
     }
 }

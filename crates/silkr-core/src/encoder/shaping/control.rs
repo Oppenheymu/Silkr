@@ -9,7 +9,7 @@ use super::{
 };
 use crate::codec::{
     define::{NB_SUBFR, UNITY_Q16},
-    state::SignalType,
+    params::SignalType,
 };
 use crate::dsp::{
     math::{lin2log, log2lin, sigm_q15, sqrt_approx},

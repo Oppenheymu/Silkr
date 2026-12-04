@@ -4,9 +4,9 @@
 // Copyright (c) 2006-2012, Skype Limited. See NOTICE for license terms.
 
 use crate::InternalSampleRate;
-use crate::codec::{define::*, state::SignalType};
+use crate::codec::{define::*, params::SignalType};
 pub(crate) use crate::lpc::nlsf::NlsfCodebooks;
-use crate::tables::misc;
+use crate::tables::filters;
 
 const RESET_PITCH_LAG: i32 = 100;
 
@@ -154,10 +154,10 @@ impl DecoderState {
         &'static [i16; DEC_HP_ORDER + 1],
     ) {
         match self.rate {
-            InternalSampleRate::Hz8000 => (&misc::DEC_A_HP_8, &misc::DEC_B_HP_8),
-            InternalSampleRate::Hz12000 => (&misc::DEC_A_HP_12, &misc::DEC_B_HP_12),
-            InternalSampleRate::Hz16000 => (&misc::DEC_A_HP_16, &misc::DEC_B_HP_16),
-            InternalSampleRate::Hz24000 => (&misc::DEC_A_HP_24, &misc::DEC_B_HP_24),
+            InternalSampleRate::Hz8000 => (&filters::DEC_A_HP_8, &filters::DEC_B_HP_8),
+            InternalSampleRate::Hz12000 => (&filters::DEC_A_HP_12, &filters::DEC_B_HP_12),
+            InternalSampleRate::Hz16000 => (&filters::DEC_A_HP_16, &filters::DEC_B_HP_16),
+            InternalSampleRate::Hz24000 => (&filters::DEC_A_HP_24, &filters::DEC_B_HP_24),
         }
     }
 }

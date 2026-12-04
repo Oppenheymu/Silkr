@@ -1,6 +1,6 @@
 use super::{Pcm, SignalType, compare_gains, gain_settings, noise, sdk};
 use crate::codec::define::{LTP_ORDER, NB_SUBFR};
-use crate::encoder::pred::{gains, ltp, residual};
+use crate::encoder::prediction::{gains, ltp, residual};
 use crate::tables::ltp::GAIN_VECTORS_Q14;
 use alloc::{vec, vec::Vec};
 
