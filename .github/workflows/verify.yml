@@ -169,6 +169,8 @@ jobs:
             cargo test --locked --workspace
             cd crates/silkr-napi
             npm ci
+            # The ARM64 runner uses native Alpine cc. napi-rs otherwise selects a cross-linker.
+            export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=cc
             RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target "$RUST_TARGET"
             npm run typecheck
             npm test
