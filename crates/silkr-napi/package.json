@@ -1,6 +1,6 @@
 {
   "name": "silkr",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Native SILK v3 audio codec with Tencent QQ framing",
   "license": "MIT",
   "type": "module",
@@ -13,6 +13,9 @@
   "types": "lib/index.d.ts",
   "files": [
     "lib/index.cjs",
+    "lib/streams.cjs",
+    "lib/validation.cjs",
+    "lib/wav.cjs",
     "lib/native.cjs",
     "lib/native.d.cts",
     "lib/index.d.ts",
@@ -29,6 +32,8 @@
       "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu",
       "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-gnu",
+      "aarch64-unknown-linux-musl",
       "x86_64-apple-darwin",
       "aarch64-apple-darwin"
     ],
@@ -42,7 +47,9 @@
   "scripts": {
     "build": "napi build --release --platform --package silkr-napi --output-dir lib --js native.cjs --dts native.d.cts -- -q",
     "pack:release": "napi create-npm-dirs --npm-dir artifacts/npm-platforms && napi artifacts --npm-dir artifacts/npm-platforms --output-dir artifacts/native && node scripts/pack-npm.ts",
+    "pack:local": "napi create-npm-dirs --npm-dir artifacts/npm-local/platforms && node scripts/pack-npm.ts --local",
     "test:package": "node scripts/test-npm-install.ts",
+    "test:local": "node scripts/test-npm-install.ts --local",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-reporter=dot tests/*.test.ts",
     "test:verbose": "node --test tests/*.test.ts",

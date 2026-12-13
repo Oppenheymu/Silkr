@@ -58,6 +58,19 @@ impl<'a> ParameterEncoder<'a> {
         excitation: &[i8],
         termination: FrameTermination,
     ) -> Result<(), RangeError> {
+        self.encode_frame_with_suffix(params, excitation, termination, 0)
+            .map(|_| ())
+    }
+
+    /// If the suffix cannot fit, encode Last and return the original main length
+    /// so channel feedback can still match the SDK on subsequent packets.
+    pub(crate) fn encode_frame_with_suffix(
+        &mut self,
+        params: &EncodeParameters,
+        excitation: &[i8],
+        mut termination: FrameTermination,
+        suffix_bytes: usize,
+    ) -> Result<Option<usize>, RangeError> {
         if !self.history.can_code()
             || (termination == FrameTermination::More
                 && self.history.frames + 1 == MAX_FRAMES_PER_PACKET)
@@ -105,9 +118,21 @@ impl<'a> ParameterEncoder<'a> {
         coder.encode(params.seed, &tables_entropy::SEED_CDF)?;
         pulses::encode(coder, excitation, signal, params.quant_offset)?;
         coder.encode(usize::from(params.vad), &tables_entropy::VAD_FLAG_CDF)?;
-        coder.encode(termination as usize, &tables_entropy::FRAME_TERMINATION_CDF)?;
+        let cdf = &tables_entropy::FRAME_TERMINATION_CDF;
+        // A carry can change earlier bytes, so decide before committing the symbol.
+        let mut original_length = None;
+        if suffix_bytes > 0 {
+            let main = coder.byte_length_after(termination as usize, cdf)?;
+            // Preserve the SDK's capacity error if the main payload itself
+            // overflows, even when a shorter Last symbol would fit.
+            if main <= crate::MAX_PACKET_BYTES && main + suffix_bytes > crate::MAX_PACKET_BYTES {
+                termination = FrameTermination::Last;
+                original_length = Some(main);
+            }
+        }
+        coder.encode(termination as usize, cdf)?;
         self.history.advance(type_offset, termination);
-        Ok(())
+        Ok(original_length)
     }
 
     pub(crate) fn byte_length(&self) -> Result<usize, RangeError> {

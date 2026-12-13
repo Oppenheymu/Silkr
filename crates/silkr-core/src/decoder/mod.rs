@@ -27,5 +27,5 @@ mod synthesis;
 #[cfg(test)]
 pub(crate) mod synthesis;
 
-pub use api::{Decoder, decode_silk};
+pub use api::{Decoder, decode_silk, decode_silk_controlled, decode_silk_with_limits};
 pub use packet::{FrameInfo, PacketInfo, inspect_packet};

@@ -24,6 +24,21 @@ permissions:
   contents: read
 
 jobs:
+  msrv:
+    name: Rust 1.88 with locked dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv-1.88.0
+      - run: |
+          cargo +1.88.0 check --locked --workspace --all-targets
+          cargo +1.88.0 test --locked -p silkr-core --doc
+
   native:
     name: ${{ matrix.platform }}
     strategy:
@@ -34,6 +49,8 @@ jobs:
             os: windows-2025
           - platform: Linux GNU
             os: ubuntu-24.04
+          - platform: Linux ARM64 GNU
+            os: ubuntu-24.04-arm
           - platform: macOS Intel
             os: macos-15-intel
           - platform: macOS Apple Silicon
@@ -54,6 +71,7 @@ jobs:
         with:
           key: ${{ matrix.platform }}
       - name: Verify Rust workspace
+        shell: bash
         run: |
           cargo +stable fmt --all -- --check
           cargo +stable clippy --locked --workspace --all-targets -- -D warnings
@@ -63,7 +81,16 @@ jobs:
         run: |
           rustup target add --toolchain stable wasm32-unknown-unknown
           cargo +stable check --locked -p silkr-core --target wasm32-unknown-unknown
+      - name: Verify the packaged core and standalone WebAssembly codec
+        if: matrix.platform == 'Linux GNU'
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          node scripts/check-core-package.mjs
+          cargo build --release --locked --manifest-path crates/silkr-wasm/Cargo.toml --target wasm32-unknown-unknown
+          node crates/silkr-wasm/test.mjs
       - name: Verify Node package
+        shell: bash
         working-directory: crates/silkr-napi
         env:
           RUSTUP_TOOLCHAIN: stable
@@ -73,17 +100,68 @@ jobs:
           npm run typecheck
           npm test
           git diff --exit-code -- lib/native.d.cts
+          npm run pack:local
+          npm run test:local
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'Linux GNU'
+        with:
+          name: linux-x64-consumer-test
+          path: crates/silkr-napi/artifacts/npm-local/tarballs/linux-x64-gnu/*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  runtime:
+    name: Install and run on Node ${{ matrix.node }}
+    needs: native
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20.17.0', '22.13.0', '23.5.0']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-x64-consumer-test
+          path: crates/silkr-napi/artifacts/npm-local/tarballs/linux-x64-gnu
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Select the consumer runtime and its bundled npm
+        run: |
+          echo "SILKR_RUNTIME_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          echo "SILKR_RUNTIME_NPM=$(realpath "$(command -v npm)")" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Run the TypeScript test harness on the development runtime
+        working-directory: crates/silkr-napi
+        run: npm run test:local
 
   musl:
-    name: Linux musl
-    runs-on: ubuntu-24.04
+    name: Linux musl (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Build and test on Alpine
+        env:
+          RUST_TARGET: ${{ matrix.target }}
         run: |
-          docker run --rm --volume "$PWD:/work" --workdir /work node:24-alpine sh -euc '
+          docker run --rm --env RUST_TARGET --volume "$PWD:/work" --workdir /work node:24-alpine sh -euc '
             apk add --no-cache build-base curl
             curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup.sh
             sh /tmp/rustup.sh -y --profile minimal --default-toolchain stable
@@ -91,8 +169,12 @@ jobs:
             cargo test --locked --workspace
             cd crates/silkr-napi
             npm ci
-            RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unknown-linux-musl
+            # The ARM64 runner uses native Alpine cc. napi-rs otherwise selects a cross-linker.
+            export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=cc
+            RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target "$RUST_TARGET"
             npm run typecheck
             npm test
+            npm run pack:local
+            npm run test:local
           '
           git diff --exit-code -- crates/silkr-napi/lib/native.d.cts

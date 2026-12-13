@@ -16,8 +16,8 @@ Keep this list within 60 lines and verify operations against the C source.
   at standard rates for nominal counts. Down2 drops a trailing sample.
 - Fractional IIR/FIR reads six history halfwords. Above 48 kHz, preserve stride holes and reject unwritten reads.
 - The range decoder zero-pads four-byte lookahead. Check consumed length and final padding.
-- On LBRR overflow, keep the SDK's encoded terminator and copy only the main payload.
-  Use the bytes actually emitted for channel feedback. The decoder rejects a missing suffix.
+- If only LBRR overflows, code Last and omit the suffix. Preserve main payload errors.
+  Preserve the SDK's original main length for channel feedback. Reject a missing advertised suffix.
 - Pulse blocks allow seven LSB escape layers. Widen signed pulses before taking magnitude.
   Decode shell splits in depth-first order and select the first rate level on ties.
 - Preserve the LPC inverse-gain step-down algorithm's approximate reciprocal,

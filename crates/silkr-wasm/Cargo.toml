@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "silkr-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+description = "Standalone WebAssembly adapter for the pure Rust SILK v3 codec"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+silkr-core = { path = "../silkr-core" }
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+panic = "deny"
+std_instead_of_core = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "symbols"

@@ -43,13 +43,55 @@ Limit this checklist to 90 lines.
   LBRR, padded tails, and mid-stream reconfiguration.
 - Session 16 completes **Milestone 2 (Pure-Rust Encoder)**. All 110 SDK C sources
   are accounted for (`fixed::div32` covers ARM OABI division; unused SDK macros/ROM omitted).
-  The 2,304-case parity matrix matches SDK bitstreams, decoded PCM, and duration byte for byte.
+  The original 2,304 cases compared encoded packets and container bytes across six input rates,
+  four packet sizes, four bit rates, three complexities, four DTX/FEC settings and two headers.
+  Separate tests covered PCM and duration on a smaller set.
 - Session 17 cuts Node encoding, decoding, and duration over to `silkr-core`.
   `silkr-sys` compiles the SDK only for oracle tests; Node retains its 20 ms minimum PCM check.
 - Session 18 completes final hardening and audit: Rust (`tests/robustness.rs`) and Node
   (`tests/codec.test.ts`) stress suites cover fuzzed streams, oversized/zero-length packets,
   all rate/bitrate/amplitude boundaries, and concurrent threads/`Promise.all`. Workspace,
   `wasm32-unknown-unknown`, npm packaging scripts, `README.md`, `NOTICE`, and docs are audited.
+
+## Differential and robustness checks
+
+Run `cargo test -q --locked -p silkr-oracle --test encoder_e2e -- --nocapture` to print
+coverage by packet size. The matrix exercises 2,520 encoder configurations across seven
+input rates (including 32 kHz), one to five frames per packet, 5/12/24/48/64/100 kbps,
+three complexities and all four DTX/FEC settings. Both headers give 5,040 container,
+duration and PCM comparisons. Each stream checks raw SDK payloads and legacy framing.
+The timed writer expands a suppressed packet into one missing packet per frame. The
+reference decoder makes one PLC call per missing frame. Rust inspection, duration and
+decoded length are checked against the original PCM timeline independently of SDK parity.
+The matrix uses lower-amplitude noise at 100 kbps. Separate capacity tests verify that
+overloading the main range coder returns codec status `-9`.
+
+### LBRR capacity exception
+
+In `SKP_Silk_encode_frame_FIX.c` the SDK writes the LBRR termination symbol before
+checking whether the suffix fits. At 24 kHz, 64 kbps, high complexity, 20% packet
+loss and five frames per packet, the deterministic half-scale noise regression produces
+six SDK packets. Packets two through six advertise a missing suffix. The SDK parameter
+decoder returns `-5` and Rust reports `CorruptPacket`. The test preserves those SDK
+outputs for comparison and checks the rejected termination symbol with a one-byte probe.
+
+Rust now predicts the final arithmetic length before committing the symbol, avoiding a
+rollback across carry propagation. It omits only the oversized suffix and writes the
+ordinary final symbol. The original main length still drives channel feedback. This
+keeps the main audio available and avoids changing future encoder decisions. In the
+boundary regression a 564-byte suffix is preserved byte for byte at totals of 1,023
+and 1,024 bytes, and omitted at 1,025. Both decoders accept the repaired output.
+When the original main payload alone exceeds the limit, the encoder preserves
+the SDK capacity error even if a shorter termination symbol would fit.
+
+### Reproducible randomized runs
+
+The default `robustness` suite exercises seeded PCM streams, bit flips, truncations,
+and arbitrary payloads. Run the extended version separately with
+`cargo test -q --release --locked -p silkr-core --test robustness randomized_soak -- --ignored --nocapture`.
+Set `SILKR_SOAK_SEED` to a decimal u64 and `SILKR_SOAK_CASES` to a positive count
+(default 10,000). To replay a failure, use its printed case seed and a count of one.
+All matrix and randomized inputs are synthetic.
 
 ## Five-minute Node benchmark
 

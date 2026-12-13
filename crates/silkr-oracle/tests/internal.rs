@@ -28,6 +28,9 @@ mod error;
 mod fixed;
 #[path = "../../silkr-core/src/framing.rs"]
 mod framing;
+#[path = "../../silkr-core/src/limits.rs"]
+mod limits;
+use limits::Limits;
 #[path = "../../silkr-core/src/lpc/mod.rs"]
 mod lpc;
 #[path = "../../silkr-core/src/options.rs"]

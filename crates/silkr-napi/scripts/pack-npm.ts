@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { localPlatform, readLocalTarballs, readTarballs, registry } from './npm-tarballs.ts'
 
 interface RepositoryField {
   readonly type: string
@@ -101,10 +102,13 @@ for (const crate of cargo.packages) {
   assert.equal(crate.repository, repository.url, `Repository mismatch in ${crate.name}`)
 }
 
-const platformRoot = 'artifacts/npm-platforms'
-const platforms = readdirSync(platformRoot).sort()
-assert.equal(platforms.length, napi.targets.length)
-const destination = resolve('artifacts/npm-release')
+const local = process.argv[2] === '--local' ? process.argv[3] ?? localPlatform() : undefined
+const platformRoot = local ? 'artifacts/npm-local/platforms' : 'artifacts/npm-platforms'
+const generated = readdirSync(platformRoot).sort()
+assert.equal(generated.length, napi.targets.length)
+if (local !== undefined) assert.ok(generated.includes(local), `Unrecognized local target: ${local}`)
+const platforms = local ? [local] : generated
+const destination = resolve(local ? join('artifacts/npm-local/tarballs', local) : 'artifacts/npm-release')
 mkdirSync(destination, { recursive: true })
 
 function pack(directory: string, expectedFiles: readonly string[]): void {
@@ -119,7 +123,7 @@ function pack(directory: string, expectedFiles: readonly string[]): void {
 }
 
 const optionalDependencies: Record<string, string> = {}
-const publishConfig = { access: 'public', registry: 'https://registry.npmjs.org/' } as const
+const publishConfig = { access: 'public', registry } as const
 const packageDocs = ['LICENSE', 'NOTICE', 'README.md'] as const
 const rootDocSet = new Set<string>(packageDocs)
 
@@ -133,6 +137,7 @@ for (const platform of platforms) {
   assert.deepEqual(platformManifest.repository, repository)
   assert.equal(platformManifest.main, binary)
   assert.deepEqual(platformManifest.files, [binary])
+  if (local) copyFileSync(join('lib', binary), join(directory, binary))
 
   for (const file of ['LICENSE', 'NOTICE'] as const) {
     copyFileSync(join(repoRoot, file), join(directory, file))
@@ -144,11 +149,15 @@ for (const platform of platforms) {
   pack(directory, [binary, 'package.json', ...packageDocs])
 }
 
-const mainDirectory = 'artifacts/npm-main'
+const mainDirectory = local ? 'artifacts/npm-local/main' : 'artifacts/npm-main'
 mkdirSync(mainDirectory, { recursive: true })
-const files = ['lib/index.cjs', 'lib/native.cjs', 'lib/native.d.cts', 'lib/index.d.ts', 'NOTICE'] as const
+const files = [
+  'lib/index.cjs', 'lib/streams.cjs', 'lib/validation.cjs', 'lib/wav.cjs',
+  'lib/native.cjs', 'lib/native.d.cts', 'lib/index.d.ts', 'NOTICE',
+]
+assert.deepEqual([...manifest.files].sort(), [...files, 'lib/silkr.*.node'].sort())
 for (const file of new Set<string>([...files, ...packageDocs])) {
-  const source = file === 'lib/native.cjs'
+  const source = file === 'lib/native.cjs' && !local
     ? join('artifacts/native', 'native.cjs')
     : rootDocSet.has(file)
       ? join(repoRoot, file)
@@ -160,3 +169,5 @@ for (const file of new Set<string>([...files, ...packageDocs])) {
 const { napi: _napi, scripts: _scripts, devDependencies: _devDependencies, ...runtime } = manifest
 writeJson(join(mainDirectory, 'package.json'), { ...runtime, files, optionalDependencies, publishConfig })
 pack(mainDirectory, ['package.json', ...new Set<string>([...files, ...packageDocs])])
+if (local) readLocalTarballs(local)
+else readTarballs(destination)

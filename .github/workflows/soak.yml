@@ -1,0 +1,32 @@
+name: Codec soak
+
+on:
+  schedule:
+    - cron: '37 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  robustness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: soak
+      - name: Exercise randomized codec inputs
+        env:
+          RUSTUP_TOOLCHAIN: stable
+          SILKR_SOAK_SEED: ${{ github.run_id }}
+          SILKR_SOAK_CASES: '10000'
+        run: cargo test -q --release --locked -p silkr-core --test robustness randomized_soak -- --ignored --nocapture

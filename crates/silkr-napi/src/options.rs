@@ -1,5 +1,7 @@
 use napi_derive::napi;
-use silkr_core::Error;
+use silkr_core::{Error, Limits};
+
+use super::Operation;
 
 /// Options for encoding signed 16-bit little-endian mono PCM.
 #[napi(object, object_to_js = false)]
@@ -24,14 +26,28 @@ pub struct EncodeOptions {
     pub packet_loss_percentage: Option<f64>,
     /// Use the Tencent header and omit the end marker. Defaults to true.
     pub tencent_header: Option<bool>,
+    /// Maximum input size in bytes, checked before copying.
+    pub max_input_bytes: Option<f64>,
+    /// Maximum SILK size in bytes, including container framing.
+    pub max_output_bytes: Option<f64>,
+    /// Maximum duration in milliseconds, including tail padding.
+    pub max_duration_ms: Option<f64>,
 }
 
-impl TryFrom<EncodeOptions> for silkr_core::EncodeOptions {
+impl TryFrom<EncodeOptions> for Operation {
     type Error = Error;
 
     fn try_from(options: EncodeOptions) -> Result<Self, Error> {
-        let defaults = Self::default();
-        Ok(Self {
+        let (codec, limits) = options.validated()?;
+        Ok(Self::Encode(codec, limits))
+    }
+}
+
+impl EncodeOptions {
+    pub(super) fn validated(self) -> Result<(silkr_core::EncodeOptions, Limits), Error> {
+        let options = self;
+        let defaults = silkr_core::EncodeOptions::default();
+        let codec = silkr_core::EncodeOptions {
             sample_rate: option_value(options.sample_rate, defaults.sample_rate, "sampleRate")?,
             bit_rate: option_value(options.bit_rate, defaults.bit_rate, "bitRate")?,
             max_internal_sample_rate: option_value(
@@ -48,7 +64,15 @@ impl TryFrom<EncodeOptions> for silkr_core::EncodeOptions {
                 "packetLossPercentage",
             )?,
             tencent_header: options.tencent_header.unwrap_or(defaults.tencent_header),
-        })
+        };
+        Ok((
+            codec,
+            limits(
+                options.max_input_bytes,
+                options.max_output_bytes,
+                options.max_duration_ms,
+            )?,
+        ))
     }
 }
 
@@ -61,20 +85,60 @@ pub struct DecodeOptions {
     pub sample_rate: Option<f64>,
     /// Conceal explicit missing packets. Defaults to true.
     pub loss_concealment: Option<bool>,
+    /// Maximum input size in bytes, checked before copying.
+    pub max_input_bytes: Option<f64>,
+    /// Maximum decoded PCM size in bytes.
+    pub max_output_bytes: Option<f64>,
+    /// Maximum duration in milliseconds, including concealed frames.
+    pub max_duration_ms: Option<f64>,
 }
 
-impl TryFrom<DecodeOptions> for silkr_core::DecodeOptions {
+impl TryFrom<DecodeOptions> for Operation {
     type Error = Error;
 
     fn try_from(options: DecodeOptions) -> Result<Self, Error> {
-        let defaults = Self::default();
-        Ok(Self {
+        let (codec, limits) = options.validated()?;
+        Ok(Self::Decode(codec, limits))
+    }
+}
+
+impl DecodeOptions {
+    pub(super) fn validated(self) -> Result<(silkr_core::DecodeOptions, Limits), Error> {
+        let options = self;
+        let defaults = silkr_core::DecodeOptions::default();
+        let codec = silkr_core::DecodeOptions {
             sample_rate: option_value(options.sample_rate, defaults.sample_rate, "sampleRate")?,
             loss_concealment: options
                 .loss_concealment
                 .unwrap_or(defaults.loss_concealment),
-        })
+        };
+        Ok((
+            codec,
+            limits(
+                options.max_input_bytes,
+                options.max_output_bytes,
+                options.max_duration_ms,
+            )?,
+        ))
     }
+}
+
+fn limits(input: Option<f64>, output: Option<f64>, duration: Option<f64>) -> Result<Limits, Error> {
+    fn limit(value: Option<f64>, name: &'static str) -> Result<Option<u64>, Error> {
+        const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+        match value {
+            None => Ok(None),
+            Some(n) if n.fract() == 0.0 && (0.0..=MAX_SAFE_INTEGER).contains(&n) => {
+                Ok(Some(n as u64))
+            }
+            Some(_) => Err(Error::InvalidOption(name)),
+        }
+    }
+    Ok(Limits {
+        max_input_bytes: limit(input, "maxInputBytes")?,
+        max_output_bytes: limit(output, "maxOutputBytes")?,
+        max_duration_ms: limit(duration, "maxDurationMs")?,
+    })
 }
 
 fn option_value<T: TryFrom<u32, Error = Error>>(

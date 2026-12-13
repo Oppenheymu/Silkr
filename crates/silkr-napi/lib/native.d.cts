@@ -9,8 +9,46 @@ import type { Buffer } from 'node:buffer'
  */
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
+/** Single-use handle. Only the worker task owns the snapshot. */
+export declare class Cancellation {
+  constructor()
+  cancel(): void
+}
+
+export declare class PacketDecoder {
+  constructor(options: DecodeOptions)
+  /** Decode one raw payload. An empty payload requests exactly one PLC frame. */
+  decode(packetOffset: number, offset: number, length: number, input: ArrayBuffer): Buffer
+  close(): void
+}
+
+export declare class PacketEncoder {
+  constructor(options: EncodeOptions, framesPerPacket: number)
+  /** Encode complete frames. A suppressed payload represents all input frames. */
+  encode(offset: number, length: number, input: ArrayBuffer): Buffer
+  close(): void
+}
+
+/** Stream metadata read without synthesizing PCM. */
+export interface AudioInfo {
+  container: 'tencent' | 'standard'
+  durationMs: number
+  packetCount: number
+  frameCount: number
+  emptyPacketCount: number
+  /** Distinct rates in order of first appearance, excluding missing frames. */
+  internalSampleRates: Array<8000 | 12000 | 16000 | 24000>
+  /** Transitions between successive nonempty packets. */
+  rateChanges: number
+  lbrrDelayOnePackets: number
+  lbrrDelayTwoPackets: number
+}
+
+/** Inspect a packet before decoding when a budget might be exhausted. */
+export declare function countFrames(offset: number, length: number, input: ArrayBuffer, packetOffset?: number | undefined | null): number
+
 /** Decodes SILK into signed 16-bit little-endian mono PCM on a libuv worker. */
-export declare function decode(silk: Uint8Array, options?: DecodeOptions): Promise<Buffer>
+export declare function decode(options: DecodeOptions | undefined | null, offset: number, length: number, input: ArrayBuffer, cancellation?: Cancellation | undefined | null): Promise<Buffer>
 
 /** Options for decoding into signed 16-bit little-endian mono PCM. */
 export interface DecodeOptions {
@@ -18,13 +56,19 @@ export interface DecodeOptions {
   sampleRate?: 8000 | 12000 | 16000 | 24000 | 32000 | 44100 | 48000
   /** Conceal explicit missing packets. Defaults to true. */
   lossConcealment?: boolean
+  /** Maximum input size in bytes, checked before copying. */
+  maxInputBytes?: number
+  /** Maximum decoded PCM size in bytes. */
+  maxOutputBytes?: number
+  /** Maximum duration in milliseconds, including concealed frames. */
+  maxDurationMs?: number
 }
 
 /** Decodes SILK into signed 16-bit little-endian mono PCM on the calling thread. */
-export declare function decodeSync(silk: Uint8Array, options?: DecodeOptions): Buffer
+export declare function decodeSync(options: DecodeOptions | undefined | null, offset: number, length: number, input: ArrayBuffer): Buffer
 
 /** Encodes signed 16-bit little-endian mono PCM on a libuv worker. */
-export declare function encode(pcm: Uint8Array, options?: EncodeOptions): Promise<Buffer>
+export declare function encode(options: EncodeOptions | undefined | null, offset: number, length: number, input: ArrayBuffer, cancellation?: Cancellation | undefined | null): Promise<Buffer>
 
 /** Options for encoding signed 16-bit little-endian mono PCM. */
 export interface EncodeOptions {
@@ -44,10 +88,18 @@ export interface EncodeOptions {
   packetLossPercentage?: number
   /** Use the Tencent header and omit the end marker. Defaults to true. */
   tencentHeader?: boolean
+  /** Maximum input size in bytes, checked before copying. */
+  maxInputBytes?: number
+  /** Maximum SILK size in bytes, including container framing. */
+  maxOutputBytes?: number
+  /** Maximum duration in milliseconds, including tail padding. */
+  maxDurationMs?: number
 }
 
 /** Encodes signed 16-bit little-endian mono PCM on the calling thread. */
-export declare function encodeSync(pcm: Uint8Array, options?: EncodeOptions): Buffer
+export declare function encodeSync(options: EncodeOptions | undefined | null, offset: number, length: number, input: ArrayBuffer): Buffer
 
 /** Returns the duration of a SILK v3 file in milliseconds. */
-export declare function getDuration(silk: Uint8Array): number
+export declare function getDuration(offset: number, length: number, input: ArrayBuffer): number
+
+export declare function inspect(offset: number, length: number, input: ArrayBuffer): AudioInfo

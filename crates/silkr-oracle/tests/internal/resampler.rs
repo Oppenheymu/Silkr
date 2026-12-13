@@ -58,8 +58,8 @@ fn common_rate_pairs_match_sdk_for_twenty_consecutive_frames() {
             let mut seed = 0x3b7c_945d;
             for frame in 0..20 {
                 let input = mixed_pcm(input_rate, frame, (input_rate / 50) as usize, &mut seed);
-                let context = format_args!("{input_rate} to {output_rate}, frame {frame}");
-                let len = compare_chunk(&mut actual, &mut expected, &input, context);
+                let context = format!("{input_rate} to {output_rate}, frame {frame}");
+                let len = compare_chunk(&mut actual, &mut expected, &input, &context);
                 assert_eq!(len, (output_rate / 50) as usize, "{context}");
             }
         }
@@ -76,8 +76,8 @@ fn extended_rate_pairs_match_sdk_with_all_pre_and_post_stages() {
             let mut seed = 0x4826_79bd;
             for frame in 0..8 {
                 let input = mixed_pcm(input_rate, frame, (input_rate / 50) as usize, &mut seed);
-                let context = format_args!("{input_rate} to {output_rate}, frame {frame}");
-                let len = compare_chunk(&mut actual, &mut expected, &input, context);
+                let context = format!("{input_rate} to {output_rate}, frame {frame}");
+                let len = compare_chunk(&mut actual, &mut expected, &input, &context);
                 assert_eq!(len, (output_rate / 50) as usize, "{context}");
             }
         }

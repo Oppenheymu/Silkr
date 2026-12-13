@@ -34,6 +34,21 @@ pub(super) fn short_term_q10(
     debug_assert!(
         coefficients_q12.len() <= MAX_LPC_ORDER && samples_q10.len() <= MAX_SUBFRAME_LENGTH
     );
+    // Expose the LPC order to the optimizer once per subframe, keeping the
+    // same fixed-point accumulation and history updates for every order.
+    match coefficients_q12.len() {
+        16 => synthesize(history_q14, &coefficients_q12[..16], samples_q10),
+        10 => synthesize(history_q14, &coefficients_q12[..10], samples_q10),
+        _ => synthesize(history_q14, coefficients_q12, samples_q10),
+    }
+}
+
+#[inline(always)]
+fn synthesize(
+    history_q14: &mut [i32; DEC_LPC_HISTORY_LENGTH],
+    coefficients_q12: &[i16],
+    samples_q10: &mut [i32],
+) {
     for (index, sample) in samples_q10.iter_mut().enumerate() {
         let write = MAX_LPC_ORDER + index;
         let history = &history_q14[write - coefficients_q12.len()..write];

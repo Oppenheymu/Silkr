@@ -1,21 +1,16 @@
 use silkr_core::{
-    BitRate, Complexity, Container, DecodeOptions, EncodeOptions, FRAME_DURATION_MS, Header,
-    PacketLossPercentage, STANDARD_HEADER, SampleRate, TENCENT_HEADER, Writer, decode_silk,
-    encode_silk, get_duration, inspect_packet,
+    BitRate, Complexity, Container, DecodeOptions, EncodeOptions, Encoder, FRAME_DURATION_MS,
+    Header, MAX_FRAMES_PER_PACKET, PacketLossPercentage, STANDARD_HEADER, SampleRate,
+    TENCENT_HEADER, Writer, decode_silk, encode_silk, get_duration, inspect_packet,
 };
 use silkr_oracle::oracle::dec_api as sdk;
 
-use super::{Signal, assert_packets, compare, rust_encode, sdk_encode, stream};
+use super::{OUTPUT_RATES as INPUT_RATES, Signal, compare, sdk_encode, stream};
 
-const INPUT_RATES: [SampleRate; 6] = [
-    SampleRate::Hz8000,
-    SampleRate::Hz12000,
-    SampleRate::Hz16000,
-    SampleRate::Hz24000,
-    SampleRate::Hz44100,
-    SampleRate::Hz48000,
-];
 const HEADERS: [Header; 2] = [Header::Standard, Header::Tencent];
+const BIT_RATES: [u32; 6] = [5000, 12000, 24000, 48000, 64000, 100000];
+const COMPLEXITIES: [Complexity; 3] = [Complexity::Low, Complexity::Medium, Complexity::High];
+const FLAGS: [(bool, bool); 4] = [(false, false), (false, true), (true, false), (true, true)];
 
 #[test]
 fn matrix_at_20_ms() {
@@ -33,73 +28,138 @@ fn matrix_at_60_ms() {
 }
 
 #[test]
+fn matrix_at_80_ms() {
+    compare_matrix(4);
+}
+
+#[test]
 fn matrix_at_100_ms() {
     compare_matrix(5);
 }
 
+#[derive(Default)]
+struct Coverage {
+    streams: usize,
+    suppressed_packets: usize,
+    redundant_packets: usize,
+}
+
 fn compare_matrix(frames: usize) {
-    let mut saw_dtx = false;
-    let mut saw_lbrr = false;
+    let mut coverage = Coverage::default();
     for rate in INPUT_RATES {
-        let pcm = mixed_pcm(rate, frames, 3);
-        for bps in [12000, 24000, 48000, 64000] {
-            for complexity in [Complexity::Low, Complexity::Medium, Complexity::High] {
-                for (dtx, fec) in [(false, false), (false, true), (true, false), (true, true)] {
+        for bps in BIT_RATES {
+            // At the maximum target rate, reserve headroom for the range coder.
+            let pcm = mixed_pcm(rate, frames, if bps == 100000 { 5 } else { 3 });
+            for complexity in COMPLEXITIES {
+                for (dtx, fec) in FLAGS {
                     let options = EncodeOptions {
                         sample_rate: rate,
                         bit_rate: BitRate::try_from(bps).unwrap(),
                         complexity,
                         use_dtx: dtx,
                         use_in_band_fec: fec,
-                        packet_loss_percentage: if fec {
-                            PacketLossPercentage::try_from(20).unwrap()
+                        packet_loss_percentage: PacketLossPercentage::try_from(if fec {
+                            20
                         } else {
-                            PacketLossPercentage::default()
-                        },
+                            0
+                        })
+                        .unwrap(),
                         ..EncodeOptions::default()
                     };
-                    let expected = sdk_encode(options, frames, &pcm);
-                    let actual = rust_encode(options, frames, &pcm);
-                    assert_packets(options, frames, &actual, &expected);
-                    for (index, payload) in expected.iter().enumerate() {
-                        if payload.is_empty() {
-                            assert!(dtx, "{options:?}, packet {index}");
-                            saw_dtx = true;
-                        } else {
-                            let info = sdk::inspect_packet(payload).unwrap_or_else(|code| {
-                                panic!("{options:?}, packet {index}, SDK status {code}")
-                            });
-                            assert_eq!(info.frames, frames, "{options:?}, packet {index}");
-                            if info.fec_delay != 0 {
-                                assert!(fec, "{options:?}, packet {index}");
-                                if !saw_lbrr {
-                                    saw_lbrr = !sdk::redundancy(payload, info.fec_delay)
-                                        .unwrap()
-                                        .is_empty();
-                                }
-                            }
-                        }
-                    }
-                    for header in HEADERS {
-                        let mut writer = Writer::new(header);
-                        for payload in &actual {
-                            writer.push(payload).unwrap();
-                        }
-                        assert_stream_bytes(
-                            &writer.finish(),
-                            &sdk_container(header, &expected),
-                            (options, frames, header),
-                        );
-                    }
+                    check_stream(options, frames, &pcm, &mut coverage);
                 }
             }
         }
     }
-    assert!(saw_dtx, "{frames} frames must exercise DTX suppression");
     assert!(
-        saw_lbrr,
-        "{frames} frames must carry an actual LBRR payload"
+        coverage.suppressed_packets > 0,
+        "{frames} frames must exercise DTX"
     );
+    assert!(
+        coverage.redundant_packets > 0,
+        "{frames} frames must carry LBRR"
+    );
+    let configs = INPUT_RATES.len() * BIT_RATES.len() * COMPLEXITIES.len() * FLAGS.len();
+    assert_eq!(coverage.streams, configs * HEADERS.len());
+    println!(
+        "{frames} frames: {configs} configurations, {} container/PCM comparisons, {} DTX packets, {} LBRR packets",
+        coverage.streams, coverage.suppressed_packets, coverage.redundant_packets
+    );
+}
+
+fn check_stream(options: EncodeOptions, frames: usize, pcm: &[i16], coverage: &mut Coverage) {
+    let rate = options.sample_rate;
+    let samples = rate.samples_per_frame() * frames;
+    let mut encoder = Encoder::with_packet_frames(options, frames).unwrap();
+    let mut writers = HEADERS.map(Writer::new);
+    let mut raw = HEADERS.map(Writer::new);
+    let mut reference = Vec::new();
+    let expected = sdk_encode(options, frames, pcm);
+    assert_eq!(expected.len(), pcm.len() / samples);
+    for (i, (part, payload)) in pcm.chunks_exact(samples).zip(&expected).enumerate() {
+        let context = (options, frames, i);
+        let encoded = encoder
+            .encode_packet_with_info(part)
+            .unwrap_or_else(|e| panic!("{context:?}: {e}"));
+        assert_eq!(encoded.frame_count(), frames, "{context:?}");
+        assert_stream_bytes(encoded.payload(), payload, context);
+        for writer in &mut raw {
+            writer.push(encoded.payload()).unwrap();
+        }
+        for writer in &mut writers {
+            writer.write_encoded_packet(&encoded).unwrap();
+        }
+        if payload.is_empty() {
+            assert!(options.use_dtx, "{context:?}");
+            coverage.suppressed_packets += 1;
+            // One SDK PLC call and one zero length prefix per missing frame.
+            reference.extend(core::iter::repeat_n(Vec::new(), frames));
+        } else {
+            let info = sdk::inspect_packet(payload)
+                .unwrap_or_else(|code| panic!("{context:?}, SDK status {code}"));
+            assert_eq!(info.frames, frames, "{context:?}");
+            if info.fec_delay != 0 {
+                assert!(options.use_in_band_fec, "{context:?}");
+                assert!(
+                    !sdk::redundancy(payload, info.fec_delay).unwrap().is_empty(),
+                    "{context:?}"
+                );
+                coverage.redundant_packets += 1;
+            }
+            reference.push(payload.clone());
+        }
+    }
+    let expected_pcm = pcm_bytes(&sdk_decode(rate, &reference));
+    for ((header, writer), legacy) in HEADERS.into_iter().zip(writers).zip(raw) {
+        let silk = writer.finish();
+        let context = (options, frames, header);
+        assert_stream_bytes(&legacy.finish(), &sdk_container(header, &expected), context);
+        assert_stream_bytes(&silk, &sdk_container(header, &reference), context);
+        assert_eq!(Container::parse(&silk).unwrap().header(), header);
+        let duration = get_duration(&silk, |packet| {
+            let count = inspect_packet(packet)?.frames().len();
+            assert_eq!(count, frames, "{context:?}, offset {}", packet.offset);
+            Ok(count)
+        })
+        .unwrap_or_else(|e| panic!("{context:?}: {e}"));
+        let decoded = decode_silk(
+            &silk,
+            DecodeOptions {
+                sample_rate: rate,
+                ..Default::default()
+            },
+        )
+        .unwrap_or_else(|e| panic!("{context:?}: {e}"));
+        // Derive the timeline from the input, independently of either codec.
+        assert_eq!(
+            duration * u64::from(rate.hz()),
+            pcm.len() as u64 * 1000,
+            "{context:?}"
+        );
+        assert_eq!(decoded.len(), pcm.len() * 2, "{context:?}");
+        assert_stream_bytes(&decoded, &expected_pcm, context);
+        coverage.streams += 1;
+    }
 }
 
 pub(super) fn mixed_pcm(rate: SampleRate, frames: usize, noise_shift: u32) -> Vec<i16> {
@@ -143,7 +203,7 @@ fn voiced_pcm(index: usize, rate: SampleRate) -> i16 {
 #[test]
 fn continuous_streams_over_five_seconds_match_at_every_input_rate_and_packet_size() {
     for rate in INPUT_RATES {
-        for frames in [1, 2, 3, 5] {
+        for frames in 1..=MAX_FRAMES_PER_PACKET {
             let frame_count = 5_000 / FRAME_DURATION_MS as usize;
             let signals: Vec<_> = [Signal::Tone, Signal::Tone, Signal::Noise, Signal::Silence]
                 .into_iter()

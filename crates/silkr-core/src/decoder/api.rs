@@ -5,6 +5,7 @@
 
 use alloc::vec::Vec;
 
+use crate::Limits;
 use crate::codec::{
     define::{MAX_FRAME_LENGTH, NO_LBRR_THRESHOLD},
     params::DecodeParameters,
@@ -54,6 +55,22 @@ impl Decoder {
         packet: Packet<'_>,
         mut on_frame: impl FnMut(&[i16]),
     ) -> Result<(), Error> {
+        self.decode_checked(
+            packet,
+            || Ok(()),
+            |frame| {
+                on_frame(frame);
+                Ok(())
+            },
+        )
+    }
+
+    fn decode_checked(
+        &mut self,
+        packet: Packet<'_>,
+        mut before_frame: impl FnMut() -> Result<(), Error>,
+        mut on_frame: impl FnMut(&[i16]) -> Result<(), Error>,
+    ) -> Result<(), Error> {
         let corrupt = Error::CorruptPacket {
             offset: packet.offset,
         };
@@ -67,6 +84,7 @@ impl Decoder {
         let mut output = [0; MAX_API_FRAME_LENGTH * MAX_FRAMES_PER_PACKET];
         let samples = self.options.sample_rate.samples_per_frame();
         let count = if packet.payload.is_empty() {
+            before_frame()?;
             next.decode_frame(
                 None,
                 false,
@@ -77,6 +95,7 @@ impl Decoder {
             1
         } else {
             let (count, last) = read_frames(packet, |index, parameters, pulses| {
+                before_frame()?;
                 let start = index * samples;
                 next.decode_frame(
                     Some((parameters, pulses)),
@@ -91,7 +110,7 @@ impl Decoder {
         };
         self.history = next;
         for pcm in output[..count * samples].chunks_exact(samples) {
-            on_frame(pcm);
+            on_frame(pcm)?;
         }
         Ok(())
     }
@@ -148,13 +167,53 @@ impl History {
 /// Decodes a standard or Tencent SILK v3 stream into signed 16-bit
 /// little-endian mono PCM.
 pub fn decode_silk(silk: &[u8], options: DecodeOptions) -> Result<Vec<u8>, Error> {
+    decode_silk_with_limits(silk, options, Limits::default())
+}
+
+/// Like [`decode_silk`], with inclusive input, output and duration limits.
+pub fn decode_silk_with_limits(
+    silk: &[u8],
+    options: DecodeOptions,
+    limits: Limits,
+) -> Result<Vec<u8>, Error> {
+    decode_silk_controlled(silk, options, limits, || false)
+}
+
+/// Checks for cancellation at packet boundaries and budgets before synthesis.
+pub fn decode_silk_controlled(
+    silk: &[u8],
+    options: DecodeOptions,
+    limits: Limits,
+    mut cancelled: impl FnMut() -> bool,
+) -> Result<Vec<u8>, Error> {
+    limits.check_input(silk.len())?;
     let packets = Container::parse(silk)?;
     let mut decoder = Decoder::new(options);
     let mut pcm = Vec::new();
+    let mut frames = 0usize;
+    let frame_bytes = options.sample_rate.samples_per_frame() * 2;
     for packet in packets {
-        decoder.decode_packet(packet?, |frame| {
-            pcm.extend(frame.iter().flat_map(|sample| sample.to_le_bytes()));
-        })?;
+        if cancelled() {
+            return Err(Error::Aborted);
+        }
+        decoder.decode_checked(
+            packet?,
+            || {
+                frames = frames.checked_add(1).ok_or(Error::DurationOverflow)?;
+                limits.check_frames(frames)?;
+                limits.check_output(
+                    frames
+                        .checked_mul(frame_bytes)
+                        .ok_or(Error::AllocationFailed)?,
+                )
+            },
+            |frame| {
+                pcm.try_reserve(frame_bytes)
+                    .map_err(|_| Error::AllocationFailed)?;
+                pcm.extend(frame.iter().flat_map(|sample| sample.to_le_bytes()));
+                Ok(())
+            },
+        )?;
     }
     if pcm.is_empty() {
         return Err(Error::EmptyStream);

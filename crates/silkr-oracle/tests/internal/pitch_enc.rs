@@ -192,8 +192,8 @@ fn encoder_pitch_lags_match_with_continuous_history_and_lookahead() {
                     let (actual, gain) =
                         find_pitch_lags(buffer, &mut actual_residual, settings, &mut history);
                     let context =
-                        format_args!("{rate:?}, {complexity:?}, signal {kind}, frame {number}");
-                    assert_estimate(&actual, &expected, context);
+                        format!("{rate:?}, {complexity:?}, signal {kind}, frame {number}");
+                    assert_estimate(&actual, &expected, format_args!("{context}"));
                     assert_eq!(actual_residual, expected_residual, "{context}");
                     assert_eq!(gain, expected.prediction_gain_q16, "{context}");
                     assert_eq!(history.previous_lag, expected.previous_lag, "{context}");
