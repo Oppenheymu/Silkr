@@ -32,6 +32,9 @@ pub enum Error {
         offset: usize,
     },
     DurationOverflow,
+    LimitExceeded(&'static str),
+    AllocationFailed,
+    Aborted,
     Codec {
         operation: &'static str,
         status: i32,
@@ -56,6 +59,9 @@ impl Error {
             Self::CorruptPacket { .. } => "CORRUPT_PACKET",
             Self::MissingPacket { .. } => "MISSING_PACKET",
             Self::DurationOverflow => "DURATION_OVERFLOW",
+            Self::LimitExceeded(_) => "LIMIT_EXCEEDED",
+            Self::AllocationFailed => "ALLOCATION_FAILED",
+            Self::Aborted => "ABORTED",
             Self::Codec { .. } => "CODEC_ERROR",
         }
     }
@@ -88,6 +94,9 @@ impl fmt::Display for Error {
             Self::CorruptPacket { offset } => write!(f, "Corrupt SILK packet at byte {offset}"),
             Self::MissingPacket { offset } => write!(f, "Missing SILK packet at byte {offset}"),
             Self::DurationOverflow => f.write_str("The SILK duration is too large"),
+            Self::LimitExceeded(name) => write!(f, "Exceeded {name}"),
+            Self::AllocationFailed => f.write_str("Could not allocate codec buffer"),
+            Self::Aborted => f.write_str("The operation was aborted"),
             Self::Codec { operation, status } => {
                 write!(f, "SILK codec {operation} failed with status {status}")
             }

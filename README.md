@@ -1,6 +1,6 @@
 # Silkr
 
-[![Verify](https://img.shields.io/github/actions/workflow/status/Oppenheymu/Silkr/verify.yml?style=flat-square&label=verify)](https://github.com/Oppenheymu/Silkr/actions/workflows/verify.yml)&emsp;[![npm](https://img.shields.io/npm/v/silkr?style=flat-square)](https://www.npmjs.com/package/silkr)&emsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&emsp;[![MSRV: 1.88](https://img.shields.io/badge/rustc-1.88%2B-orange?style=flat-square)](Cargo.toml)
+[![Verify](https://img.shields.io/github/actions/workflow/status/Oppenheymu/Silkr/verify.yml?style=flat-square&label=verify)](https://github.com/Oppenheymu/Silkr/actions/workflows/verify.yml)&emsp;[![npm](https://img.shields.io/npm/v/silkr?style=flat-square)](https://www.npmjs.com/package/silkr)&emsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&emsp;[![MSRV: 1.88](https://img.shields.io/badge/rustc-1.88%2B-orange?style=flat-square)](https://github.com/Oppenheymu/Silkr/blob/main/Cargo.toml)
 
 [中文](#zh-cn)
 
@@ -8,7 +8,7 @@
 
 100% pure Rust fixed-point SILK v3 codec for Node.js, TypeScript, and Rust, with native Tencent QQ framing (`\x02#!SILK_V3`).
 
-- **Bit-exact**: Verified against the Skype SILK SDK 1.0.9 fixed-point reference across sample rates, bit rates, complexities, DTX, and in-band FEC.
+- **Bit-exact** for valid packets in the SDK differential suite. When the Skype SDK advertises LBRR that cannot fit, Silkr emits the main audio with a valid final symbol.
 - **Memory-safe & portable**: `silkr-core` is `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, zero external dependencies, and compiles to `wasm32-unknown-unknown`.
 - **Zero C toolchain**: Production Rust and N-API builds require no C compiler; the reference C SDK lives strictly inside an unpublished test oracle crate.
 
@@ -17,12 +17,12 @@
 | Crate | Scope | Notes |
 | --- | --- | --- |
 | `crates/silkr-core` | Core fixed-point encoder, decoder, packet inspector, container framing | `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, `wasm32` ready |
-| `crates/silkr-napi` | N-API bindings (`silkr`, platform packages `@silkr/silkr-*`) | Sync & libuv-backed async APIs, zero-copy `Buffer` / `Uint8Array` |
+| `crates/silkr-napi` | N-API bindings (`silkr`, platform packages `@silkr/silkr-*`) | Sync & libuv-backed async APIs, borrowed sync input, copied async input |
 | `crates/silkr-oracle` | Differential test oracle compiling vendored Skype SILK SDK 1.0.9 | Excluded from `default-members`, never linked into release artifacts |
 
 ## Codec & Framing Contract
 
-- **PCM format**: Signed 16-bit little-endian mono (`s16le`). Encoding requires at least 20 ms of PCM; a partial trailing frame is zero-padded.
+- **PCM format**: Signed 16-bit little-endian mono (`s16le`). Node requires at least 20 ms. Rust accepts one complete sample. Both zero-pad a partial trailing frame.
 - **Framing**:
   - **Tencent (`tencentHeader: true`, default)**: `\x02#!SILK_V3` + repeated `[u16le length][payload]`, no trailer.
   - **Standard (`tencentHeader: false`)**: `#!SILK_V3` + repeated `[u16le length][payload]` + `\xff\xff`.
@@ -35,12 +35,14 @@
 npm install silkr
 ```
 
-Prebuilt binaries: `win32-x64`, `linux-x64-gnu`, `linux-x64-musl`, `darwin-x64`, `darwin-arm64`.
+Release targets include Windows x64, macOS x64/arm64 and Linux x64/arm64 (GNU and musl).
+Linux arm64 packages require a release built with the expanded matrix.
 Requires Node.js `^20.17.0 || ^22.13.0 || >=23.5.0`.
 
 ```ts
 import { decode, encode, getDuration } from 'silkr'
 
+const pcm = new Uint8Array(960)
 const silk = await encode(pcm, {
   sampleRate: 24000,
   bitRate: 48000,
@@ -58,8 +60,8 @@ Inputs accept `Buffer` or a `Uint8Array` backed by a regular `ArrayBuffer`.
 
 | Function | Signature |
 | --- | --- |
-| `encode` / `encodeSync` | `(pcm: Uint8Array, options?: EncodeOptions) => Promise<Buffer> \| Buffer` |
-| `decode` / `decodeSync` | `(silk: Uint8Array, options?: DecodeOptions) => Promise<Buffer> \| Buffer` |
+| `encode` / `encodeSync` | `AsyncEncodeOptions` for `Promise<Buffer>`, `EncodeOptions` for `Buffer` |
+| `decode` / `decodeSync` | `AsyncDecodeOptions` for `Promise<Buffer>`, `DecodeOptions` for `Buffer` |
 | `getDuration` | `(silk: Uint8Array) => number` (milliseconds) |
 
 ### Options
@@ -76,30 +78,118 @@ Inputs accept `Buffer` or a `Uint8Array` backed by a regular `ArrayBuffer`.
 | `tencentHeader` | `boolean` | `true` | Encode |
 | `lossConcealment` | `boolean` | `true` | Decode |
 
-### Error Codes
+### Resource limits and cancellation
 
-Failures throw an `Error` with a stable string `code`:
-`INVALID_OPTION`, `EMPTY_PCM`, `INCOMPLETE_SAMPLE`, `PCM_TOO_SHORT`, `INVALID_HEADER`, `EMPTY_STREAM`, `MISSING_TRAILER`, `TRAILING_DATA`, `TRUNCATED_LENGTH`, `PACKET_TOO_LARGE`, `TRUNCATED_PACKET`, `CORRUPT_PACKET`, `MISSING_PACKET`, `DURATION_OVERFLOW`, `CODEC_ERROR`.
+`maxInputBytes`, `maxOutputBytes` and `maxDurationMs` are inclusive, nonnegative safe integers.
+They default to unlimited. A zero limit allows zero units. Bytes include SILK headers,
+lengths and trailers. Padded frames and concealed losses count toward duration.
+Each 20 ms counts as one frame, so a duration cap also bounds frame count.
+Input limits apply before an async snapshot. Decoding checks the budget before synthesis
+of each frame. Encoding checks the known minimum file size and each encoded packet.
+Limits cover logical data per operation. Reserve extra memory for internal buffers, buffer
+capacity, JS inputs, snapshots and concurrent work. Bound concurrency separately.
+Large variable-size buffers use fallible reservations where possible. Process-wide
+out-of-memory conditions can still terminate a host.
+
+Only `encode` and `decode` take an optional `signal: AbortSignal`. For example,
+`await decode(silk, { maxInputBytes: 1048576, maxDurationMs: 60000, maxOutputBytes: 2880000, signal: controller.signal })`
+uses an `AbortController`. Cancellation frees a queued snapshot, stops worker processing
+at packet boundaries and rejects with `ABORTED` without waiting for a free worker.
+Already settled results stay unchanged.
+
+### Streaming, inspection and WAV
+
+Use `encodeStream(source, options)` or `decodeStream(source, options)` with an iterable
+or async iterable of byte chunks, including a Node readable. Each async iterator pulls on
+demand and runs synchronous packet work on the caller thread. The encoder accepts
+`framesPerPacket` from 1 to 5 (default 1). The final packet can contain fewer frames.
+Limits are cumulative. Stop iteration to release the codec. The iterator works with Node pipelines.
+
+```ts
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { createReadStream, createWriteStream } from 'node:fs'
+import { encodeStream } from 'silkr'
+
+const packets = encodeStream(createReadStream('voice.pcm'), { framesPerPacket: 3 })
+await pipeline(Readable.from(packets), createWriteStream('voice.silk'))
+```
+
+For manual control, construct `new SilkEncoder(options)` or `new SilkDecoder(options)`.
+Consume each `write(chunk)` iterator fully before mutating the chunk or calling another
+method. Only the current chunk and a bounded packet buffer are needed. `flush()` returns
+complete pending frames and keeps any partial frame or sample. Decoders emit each
+packet immediately. `finish()` returns the final bytes, checks the tail and closes.
+`close()` discards pending input. Errors and abandoned writes close the stream.
+`reset()` reopens it with fresh history and the original options. Discard earlier output
+if a later chunk fails.
+
+`inspect(silk)` returns `container` (`tencent` or `standard`), `durationMs`,
+`packetCount`, `frameCount`, `emptyPacketCount`, `internalSampleRates` in first-seen
+order, `rateChanges` across received packets and counts of actual redundant payloads
+(`lbrrDelayOnePackets`, `lbrrDelayTwoPackets`). Missing frames have no observed rate.
+The source PCM rate, target bit rate and encoder settings cannot be reconstructed.
+
+`wavToPcm(wav)` returns `{ pcm, sampleRate }` with a borrowed PCM view.
+`pcmToWav(pcm, sampleRate)` copies samples into a new WAV. Both support only
+little-endian RIFF/WAVE mono signed 16-bit integer PCM at the listed rates.
+The reader requires one PCM format chunk before one nonempty data chunk,
+valid lengths and word padding. It skips unknown chunks.
+
+### Error codes
+
+Use `isSilkrError(error)` to narrow to `SilkrError` with a `SilkrErrorCode`.
+Synchronous calls throw and async calls reject. Unknown option keys are ignored.
+Omitted or undefined values use defaults. Nulls, invalid field types, unsupported
+views, detached arrays and shared buffers are rejected.
+
+| Condition | Codes |
+| --- | --- |
+| Arguments or stream state | `INVALID_INPUT`, `INVALID_OPTION`, `INVALID_STATE` |
+| Empty, odd-length or short PCM | `EMPTY_PCM`, `INCOMPLETE_SAMPLE`, `PCM_TOO_SHORT` |
+| Header or stream termination | `INVALID_HEADER`, `EMPTY_STREAM`, `MISSING_TRAILER`, `TRAILING_DATA` |
+| Packet length or payload | `TRUNCATED_LENGTH`, `PACKET_TOO_LARGE`, `TRUNCATED_PACKET`, `CORRUPT_PACKET` |
+| Loss with PLC disabled | `MISSING_PACKET` |
+| Budget, allocation or cancellation | `LIMIT_EXCEEDED`, `ALLOCATION_FAILED`, `ABORTED` |
+| Arithmetic overflow or codec failure | `DURATION_OVERFLOW`, `CODEC_ERROR` |
+| Malformed or unsupported WAV | `INVALID_WAV`, `UNSUPPORTED_WAV` |
 
 ## Rust (`silkr-core`)
 
 ```rust
-use silkr_core::{
-    BitRate, DecodeOptions, EncodeOptions, SampleRate,
-    decode_silk, encode_silk, get_duration,
-};
+use silkr_core::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
 
-let encode_opts = EncodeOptions {
-    sample_rate: SampleRate::Hz24000,
-    bit_rate: BitRate::try_from(48000)?,
-    ..EncodeOptions::default()
-};
-let silk = encode_silk(&pcm_s16le, encode_opts)?;
-let duration_ms = get_duration(&silk)?;
-let pcm = decode_silk(&silk, DecodeOptions::default())?;
+fn main() -> Result<(), silkr_core::Error> {
+    let options = EncodeOptions {
+        sample_rate: SampleRate::Hz24000,
+        bit_rate: BitRate::try_from(48000)?,
+        ..EncodeOptions::default()
+    };
+    let pcm_s16le = [0_u8; 960];
+    let silk = encode_silk(&pcm_s16le, options)?;
+    assert_eq!(duration_ms(&silk)?, 20);
+    let pcm = decode_silk(&silk, DecodeOptions::default())?;
+    assert_eq!(pcm.len(), pcm_s16le.len());
+    Ok(())
+}
 ```
 
+`duration_ms` uses the built-in inspector. Use `get_duration(input, count_frames)`
+to supply a custom packet inspector. Pass `Limits` to `encode_silk_with_limits`
+or `decode_silk_with_limits` for the same budgets as Node. The `_controlled` variants
+also accept a cancellation predicate. Existing whole-file functions remain unlimited.
+
+For stateful multi-frame DTX, pass the result of `Encoder::encode_packet_with_info`
+to `Writer::write_encoded_packet`. A suppressed packet expands to one zero-length
+entry per frame. The raw SDK-style `encode_packet` discards that timing information.
+`Writer::push(&[])` always represents one 20 ms gap.
+
 ## Build, Verify & Benchmark
+
+Use Rust 1.88 or newer and Node 24 for development, including TypeScript scripts.
+The npm runtime ranges above apply to consumers of the compiled packages.
+The [standalone WebAssembly adapter](https://github.com/Oppenheymu/Silkr/tree/main/crates/silkr-wasm)
+builds separately from the native workspace.
 
 ```sh
 # Rust workspace, lints, and wasm32 check
@@ -125,6 +215,20 @@ RUSTFLAGS="-C target-feature=-crt-static" npm run build -- --target x86_64-unkno
 
 ### Benchmark & QQ Samples
 
+Run `node scripts/performance.ts` in `crates/silkr-napi` for repeated release timings.
+The [measurement notes](https://github.com/Oppenheymu/Silkr/blob/main/docs/performance.md)
+describe the baseline and profiling method.
+
+The benchmark generates synthetic Tencent-framed data. Oracle fixtures use the SDK
+or Rust-generated payloads. Neither establishes QQ client provenance.
+After building, run `node scripts/check-qq.ts /path/to/directory` from `crates/silkr-napi`
+on authorized, privacy-cleared QQ exports. Alternatively set `SILKR_QQ_DIR`.
+The local check reads regular .silk, .slk and .amr files directly in that directory.
+It requires Tencent SILK framing, checks packet metadata and duration, and verifies
+decoded sample counts at every output rate. The tool caps each file at 32 MiB and
+ten minutes. Keep recordings outside the repository. It does not upload samples
+or establish their provenance, original PCM rate or perceptual quality.
+
 From `crates/silkr-napi`, `npm run benchmark` synthesizes a 5-minute signal and benchmarks encode/decode at 24 / 48 / 64 kbps (Tencent framing, complexity 2, DTX off), writing `qq-24kbps.silk`, `qq-48kbps.silk`, and `qq-64kbps.silk` to `artifacts/qq`.
 
 To benchmark against an existing 24 kHz `s16le` mono PCM recording:
@@ -149,7 +253,7 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 
 100% 纯 Rust 定点实现的 SILK v3 音频编解码库，面向 Node.js、TypeScript 与 Rust，原生支持腾讯 QQ SILK v3 封装格式（`\x02#!SILK_V3`）。
 
-- **位级一致**：在各采样率、码率、复杂度、DTX 与带内 FEC 组合下，与 Skype SILK SDK 1.0.9 定点参考实现完成逐位一致性验证。
+- **SDK compatibility** applies to valid packets. Silkr omits an oversized LBRR suffix and corrects its termination symbol.
 - **内存安全与可移植**：`silkr-core` 采用 `#![no_std]`（依赖 `alloc`）、`#![forbid(unsafe_code)]`、零外部依赖，支持直接编译至 `wasm32-unknown-unknown`。
 - **零 C 工具链**：生产环境的 Rust 与 N-API 构建均不依赖 C 编译器；C 参考实现仅存在于不发布的差分测试 crate 中。
 
@@ -158,12 +262,12 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 | Crate | 职责范围 | 说明 |
 | --- | --- | --- |
 | `crates/silkr-core` | 核心定点编码器、解码器、包解析器与容器帧封装 | `#![no_std]`（`alloc`）、`#![forbid(unsafe_code)]`、`wasm32` 就绪 |
-| `crates/silkr-napi` | N-API 绑定（`silkr` 及平台包 `@silkr/silkr-*`） | 同步与基于 libuv 的异步接口，零拷贝 `Buffer` / `Uint8Array` |
+| `crates/silkr-napi` | N-API 绑定（`silkr` 及平台包 `@silkr/silkr-*`） | Borrowed sync input, copied async input |
 | `crates/silkr-oracle` | 差分测试基准，编译内置的 Skype SILK SDK 1.0.9 | 排除在 `default-members` 之外，绝不链接进发布产物 |
 
 ## 编解码与封装约定
 
-- **PCM 格式**：有符号 16-bit 小端单声道（`s16le`）。编码输入至少需要 20 ms 的 PCM 数据，末尾不足一帧的部分会自动补零。
+- **PCM 格式**：有符号 16-bit 小端单声道（`s16le`）。Node requires at least 20 ms. Rust accepts one complete sample. Both zero-pad a partial trailing frame.
 - **封装格式**：
   - **腾讯格式（`tencentHeader: true`，默认）**：`\x02#!SILK_V3` + 连续的 `[u16le length][payload]`，无尾标。
   - **标准格式（`tencentHeader: false`）**：`#!SILK_V3` + 连续的 `[u16le length][payload]` + `\xff\xff`。
@@ -176,12 +280,13 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 npm install silkr
 ```
 
-预编译二进制覆盖：`win32-x64`、`linux-x64-gnu`、`linux-x64-musl`、`darwin-x64`、`darwin-arm64`。
+Release targets include Windows x64, macOS x64/arm64 and Linux x64/arm64 (GNU and musl). Linux arm64 availability depends on the package version.
 Node.js 版本要求：`^20.17.0 || ^22.13.0 || >=23.5.0`。
 
 ```ts
 import { decode, encode, getDuration } from 'silkr'
 
+const pcm = new Uint8Array(960)
 const silk = await encode(pcm, {
   sampleRate: 24000,
   bitRate: 48000,
@@ -199,8 +304,8 @@ const decodedPcm = await decode(silk, { sampleRate: 24000 })
 
 | 函数 | 签名 |
 | --- | --- |
-| `encode` / `encodeSync` | `(pcm: Uint8Array, options?: EncodeOptions) => Promise<Buffer> \| Buffer` |
-| `decode` / `decodeSync` | `(silk: Uint8Array, options?: DecodeOptions) => Promise<Buffer> \| Buffer` |
+| `encode` / `encodeSync` | `AsyncEncodeOptions` for `Promise<Buffer>`, `EncodeOptions` for `Buffer` |
+| `decode` / `decodeSync` | `AsyncDecodeOptions` for `Promise<Buffer>`, `DecodeOptions` for `Buffer` |
 | `getDuration` | `(silk: Uint8Array) => number`（毫秒） |
 
 ### 配置项
@@ -219,25 +324,26 @@ const decodedPcm = await decode(silk, { sampleRate: 24000 })
 
 ### 错误码
 
-编解码或封装错误会抛出带有稳定字符串 `code` 的 `Error`：
-`INVALID_OPTION`、`EMPTY_PCM`、`INCOMPLETE_SAMPLE`、`PCM_TOO_SHORT`、`INVALID_HEADER`、`EMPTY_STREAM`、`MISSING_TRAILER`、`TRAILING_DATA`、`TRUNCATED_LENGTH`、`PACKET_TOO_LARGE`、`TRUNCATED_PACKET`、`CORRUPT_PACKET`、`MISSING_PACKET`、`DURATION_OVERFLOW`、`CODEC_ERROR`。
+See [error codes](#error-codes), [resource limits](#resource-limits-and-cancellation) and [streaming](#streaming-inspection-and-wav).
 
 ## Rust (`silkr-core`)
 
 ```rust
-use silkr_core::{
-    BitRate, DecodeOptions, EncodeOptions, SampleRate,
-    decode_silk, encode_silk, get_duration,
-};
+use silkr_core::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
 
-let encode_opts = EncodeOptions {
-    sample_rate: SampleRate::Hz24000,
-    bit_rate: BitRate::try_from(48000)?,
-    ..EncodeOptions::default()
-};
-let silk = encode_silk(&pcm_s16le, encode_opts)?;
-let duration_ms = get_duration(&silk)?;
-let pcm = decode_silk(&silk, DecodeOptions::default())?;
+fn main() -> Result<(), silkr_core::Error> {
+    let options = EncodeOptions {
+        sample_rate: SampleRate::Hz24000,
+        bit_rate: BitRate::try_from(48000)?,
+        ..EncodeOptions::default()
+    };
+    let pcm_s16le = [0_u8; 960];
+    let silk = encode_silk(&pcm_s16le, options)?;
+    assert_eq!(duration_ms(&silk)?, 20);
+    let pcm = decode_silk(&silk, DecodeOptions::default())?;
+    assert_eq!(pcm.len(), pcm_s16le.len());
+    Ok(())
+}
 ```
 
 ## 构建、校验与基准测试

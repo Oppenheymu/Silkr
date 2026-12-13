@@ -70,7 +70,20 @@ impl<'a> RangeEncoder<'a> {
         result
     }
 
-    fn encode_symbol(&mut self, symbol: usize, cdf: &[u16]) -> Result<(), RangeError> {
+    /// Predict the finalized length without writing bytes or propagating a carry.
+    pub(super) fn byte_length_after(
+        &self,
+        symbol: usize,
+        cdf: &[u16],
+    ) -> Result<usize, RangeError> {
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        let (next, _) = self.next_interval(symbol, cdf)?;
+        Ok(next.bits().div_ceil(8))
+    }
+
+    fn next_interval(&self, symbol: usize, cdf: &[u16]) -> Result<(Interval, bool), RangeError> {
         let Some(&[low, high, ..]) = cdf.get(symbol..) else {
             return Err(RangeError::CdfOutOfRange);
         };
@@ -82,17 +95,21 @@ impl<'a> RangeEncoder<'a> {
         let mut next = self.interval;
         let (base, carry) = next.base.overflowing_add(next.width * u32::from(low));
         next.base = base;
+        next.bytes += next.normalize(next.width * width);
+        Ok((next, carry))
+    }
+
+    fn encode_symbol(&mut self, symbol: usize, cdf: &[u16]) -> Result<(), RangeError> {
+        let (mut next, carry) = self.next_interval(symbol, cdf)?;
         if carry {
             self.propagate_carry()?;
         }
-        let bytes = next.normalize(next.width * width);
-        for _ in 0..bytes {
+        for index in self.interval.bytes..next.bytes {
             let byte = self
                 .buffer
-                .get_mut(next.bytes)
+                .get_mut(index)
                 .ok_or(RangeError::WriteBeyondBuffer)?;
             *byte = (next.base >> 24) as u8;
-            next.bytes += 1;
             next.base <<= 8;
         }
         self.interval = next;

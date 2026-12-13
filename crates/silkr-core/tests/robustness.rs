@@ -8,6 +8,8 @@ use silkr_core::{
 
 #[path = "robustness/boundaries.rs"]
 mod boundaries;
+#[path = "robustness/randomized.rs"]
+mod randomized;
 
 pub(crate) const ALL_RATES: [SampleRate; 7] = [
     SampleRate::Hz8000,

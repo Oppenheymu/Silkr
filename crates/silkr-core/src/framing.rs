@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 use core::iter::FusedIterator;
 
+use crate::encoder::EncodedPacket;
 use crate::{Error, FRAME_DURATION_MS, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES};
 
 pub const STANDARD_HEADER: &[u8] = b"#!SILK_V3";
@@ -16,7 +17,7 @@ pub enum Header {
 }
 
 impl Header {
-    const fn bytes(self) -> &'static [u8] {
+    pub(crate) const fn bytes(self) -> &'static [u8] {
         match self {
             Self::Standard => STANDARD_HEADER,
             Self::Tencent => TENCENT_HEADER,
@@ -126,6 +127,26 @@ impl Writer {
         }
     }
 
+    /// Writes a complete encoded packet, preserving its duration. DTX suppression
+    /// produces one zero-length entry per 20 ms frame. Other packets stay intact.
+    pub fn write_encoded_packet(&mut self, packet: &EncodedPacket) -> Result<(), Error> {
+        if packet.payload().is_empty() {
+            // Reserve the entire gap before writing any of its one to five entries.
+            self.bytes
+                .try_reserve(2 * packet.frame_count())
+                .map_err(|_| Error::AllocationFailed)?;
+            for _ in 0..packet.frame_count() {
+                self.push(&[])?;
+            }
+            Ok(())
+        } else {
+            self.push(packet.payload())
+        }
+    }
+
+    /// Writes one raw container entry. An empty payload always represents a
+    /// single missing 20 ms frame, regardless of the preceding packet size.
+    /// For multi-frame DTX, use [`Self::write_encoded_packet`].
     pub fn push(&mut self, payload: &[u8]) -> Result<(), Error> {
         if payload.len() > MAX_PACKET_BYTES {
             return Err(Error::PacketTooLarge {
@@ -134,9 +155,21 @@ impl Writer {
             });
         }
         self.bytes
+            .try_reserve(2 + payload.len())
+            .map_err(|_| Error::AllocationFailed)?;
+        self.bytes
             .extend_from_slice(&(payload.len() as u16).to_le_bytes());
         self.bytes.extend_from_slice(payload);
         Ok(())
+    }
+
+    pub(crate) fn try_finish(mut self) -> Result<Vec<u8>, Error> {
+        if self.header == Header::Standard {
+            self.bytes
+                .try_reserve(2)
+                .map_err(|_| Error::AllocationFailed)?;
+        }
+        Ok(self.finish())
     }
 
     pub fn finish(mut self) -> Vec<u8> {
@@ -145,6 +178,13 @@ impl Writer {
         }
         self.bytes
     }
+}
+
+/// Counts frames using the built-in packet inspector, without synthesizing PCM.
+pub fn duration_ms(input: &[u8]) -> Result<u64, Error> {
+    get_duration(input, |packet| {
+        Ok(crate::decoder::inspect_packet(packet)?.frames().len())
+    })
 }
 
 /// Returns the stream's duration in milliseconds.

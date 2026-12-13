@@ -31,8 +31,7 @@ impl EncoderState {
         let mut redundant = control
             .lbrr_gain_increase
             .map(|_| ParameterEncoder::new(control.rate, &mut redundant_payload));
-        let final_terminator = self.redundancy.terminator();
-        let mut suffix_len = 0;
+        let mut final_terminator = self.redundancy.terminator();
         let mut activity_q8 = 0;
         let mut previous_bytes = 0;
 
@@ -90,7 +89,9 @@ impl EncoderState {
             } else {
                 FrameTermination::More
             };
-            main.encode_frame(&params, pulses, terminator)
+            let suffix_len = self.redundancy.suffix(terminator).len();
+            let omitted = main
+                .encode_frame_with_suffix(&params, pulses, terminator, suffix_len)
                 .map_err(|_| range_error())?;
             let mut bytes = main.byte_length().map_err(|_| range_error())?;
             if last {
@@ -100,10 +101,10 @@ impl EncoderState {
                         status: -4,
                     });
                 }
-                // The SDK keeps the encoded terminator even if the LBRR bytes do not fit.
-                let candidate_len = self.redundancy.suffix(terminator).len();
-                if candidate_len <= MAX_PACKET_BYTES - bytes {
-                    suffix_len = candidate_len;
+                if let Some(original_length) = omitted {
+                    final_terminator = FrameTermination::Last;
+                    bytes = original_length;
+                } else {
                     bytes += suffix_len;
                 }
             }
@@ -114,8 +115,8 @@ impl EncoderState {
         }
 
         let written = main.finish().map_err(|_| range_error())?;
-        let suffix = &self.redundancy.suffix(final_terminator)[..suffix_len];
-        let length = written + suffix_len;
+        let suffix = self.redundancy.suffix(final_terminator);
+        let length = written + suffix.len();
         payload[written..length].copy_from_slice(suffix);
         let redundant_bytes = redundant.and_then(|coder| coder.finish().ok()).unwrap_or(0);
         self.redundancy

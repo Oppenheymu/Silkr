@@ -31,4 +31,6 @@ mod vad;
 #[cfg(test)]
 pub(crate) mod vad;
 
-pub use api::{Encoder, encode_silk};
+pub use api::{
+    EncodedPacket, Encoder, encode_silk, encode_silk_controlled, encode_silk_with_limits,
+};
