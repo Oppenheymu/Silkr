@@ -16,15 +16,15 @@ use napi::{
 };
 use napi_derive::napi;
 pub use options::{DecodeOptions, EncodeOptions};
-use silkr_core::Limits;
+use silkr::Limits;
 use std::sync::Arc;
 pub use stream::{PacketDecoder, PacketEncoder, count_frames};
 
-type CodecResult<T> = core::result::Result<T, silkr_core::Error>;
+type CodecResult<T> = core::result::Result<T, silkr::Error>;
 
 enum Operation {
-    Encode(silkr_core::EncodeOptions, Limits),
-    Decode(silkr_core::DecodeOptions, Limits),
+    Encode(silkr::EncodeOptions, Limits),
+    Decode(silkr::DecodeOptions, Limits),
 }
 
 impl Operation {
@@ -43,11 +43,11 @@ impl Operation {
                     && bytes.len().is_multiple_of(2)
                     && bytes.len() < options.sample_rate.samples_per_frame() * 2
                 {
-                    return Err(silkr_core::Error::PcmTooShort);
+                    return Err(silkr::Error::PcmTooShort);
                 }
-                silkr_core::encode_silk_controlled(bytes, *options, *limits, cancelled).map_err(
+                silkr::encode_silk_controlled(bytes, *options, *limits, cancelled).map_err(
                     |error| match error {
-                        silkr_core::Error::Codec { status, .. } => silkr_core::Error::Codec {
+                        silkr::Error::Codec { status, .. } => silkr::Error::Codec {
                             operation: "encoding",
                             status,
                         },
@@ -56,7 +56,7 @@ impl Operation {
                 )
             }
             Self::Decode(options, limits) => {
-                silkr_core::decode_silk_controlled(bytes, *options, *limits, cancelled)
+                silkr::decode_silk_controlled(bytes, *options, *limits, cancelled)
             }
         }
     }
@@ -93,7 +93,7 @@ impl Task for CodecTask {
     fn resolve(&mut self, env: Env, output: Self::Output) -> Result<Self::JsValue> {
         // Cancellation can race with the final packet or with event loop delivery.
         if self.state.cancelled() {
-            return codec_result(env, Err(silkr_core::Error::Aborted));
+            return codec_result(env, Err(silkr::Error::Aborted));
         }
         codec_result(env, output).map(Buffer::from)
     }
@@ -161,7 +161,7 @@ pub fn decode_sync(
 #[napi]
 pub fn get_duration(env: Env, offset: f64, length: f64, input: ArrayBuffer<'_>) -> Result<f64> {
     let input = input_view(env, &input, offset, length)?;
-    codec_result(env, silkr_core::duration_ms(input)).map(|duration| duration as f64)
+    codec_result(env, silkr::duration_ms(input)).map(|duration| duration as f64)
 }
 
 fn input_view(env: Env, input: &[u8], offset: f64, length: f64) -> Result<&[u8]> {

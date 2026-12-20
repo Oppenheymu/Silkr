@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
-name = "silkr-core"
+name = "silkr"
 version = "1.1.0"
 
 [[package]]
 name = "silkr-wasm"
 version = "0.1.0"
 dependencies = [
- "silkr-core",
+ "silkr",
 ]

@@ -1,5 +1,5 @@
 use napi_derive::napi;
-use silkr_core::{Error, Limits};
+use silkr::{Error, Limits};
 
 use super::Operation;
 
@@ -44,10 +44,10 @@ impl TryFrom<EncodeOptions> for Operation {
 }
 
 impl EncodeOptions {
-    pub(super) fn validated(self) -> Result<(silkr_core::EncodeOptions, Limits), Error> {
+    pub(super) fn validated(self) -> Result<(silkr::EncodeOptions, Limits), Error> {
         let options = self;
-        let defaults = silkr_core::EncodeOptions::default();
-        let codec = silkr_core::EncodeOptions {
+        let defaults = silkr::EncodeOptions::default();
+        let codec = silkr::EncodeOptions {
             sample_rate: option_value(options.sample_rate, defaults.sample_rate, "sampleRate")?,
             bit_rate: option_value(options.bit_rate, defaults.bit_rate, "bitRate")?,
             max_internal_sample_rate: option_value(
@@ -103,10 +103,10 @@ impl TryFrom<DecodeOptions> for Operation {
 }
 
 impl DecodeOptions {
-    pub(super) fn validated(self) -> Result<(silkr_core::DecodeOptions, Limits), Error> {
+    pub(super) fn validated(self) -> Result<(silkr::DecodeOptions, Limits), Error> {
         let options = self;
-        let defaults = silkr_core::DecodeOptions::default();
-        let codec = silkr_core::DecodeOptions {
+        let defaults = silkr::DecodeOptions::default();
+        let codec = silkr::DecodeOptions {
             sample_rate: option_value(options.sample_rate, defaults.sample_rate, "sampleRate")?,
             loss_concealment: options
                 .loss_concealment

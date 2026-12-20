@@ -271,7 +271,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "silkr-core"
+name = "silkr"
 version = "1.1.0"
 
 [[package]]
@@ -281,7 +281,7 @@ dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
- "silkr-core",
+ "silkr",
 ]
 
 [[package]]
@@ -289,7 +289,7 @@ name = "silkr-oracle"
 version = "1.1.0"
 dependencies = [
  "cc",
- "silkr-core",
+ "silkr",
 ]
 
 [[package]]

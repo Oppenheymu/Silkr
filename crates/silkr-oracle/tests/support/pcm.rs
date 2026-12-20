@@ -1,4 +1,4 @@
-use silkr_core::SampleRate;
+use silkr::SampleRate;
 
 pub(super) const OUTPUT_RATES: [SampleRate; 7] = [
     SampleRate::Hz8000,

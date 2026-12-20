@@ -1,4 +1,4 @@
-use silkr_core::{
+use silkr::{
     BitRate, Complexity, Container, DecodeOptions, EncodeOptions, Encoder, FRAME_DURATION_MS,
     Header, MAX_FRAMES_PER_PACKET, PacketLossPercentage, STANDARD_HEADER, SampleRate,
     TENCENT_HEADER, Writer, decode_silk, encode_silk, get_duration, inspect_packet,

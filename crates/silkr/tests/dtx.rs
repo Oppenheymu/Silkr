@@ -1,4 +1,4 @@
-use silkr_core::{
+use silkr::{
     Container, DecodeOptions, EncodeOptions, Encoder, Error, FRAME_DURATION_MS, Header, SampleRate,
     Writer, decode_silk, get_duration, inspect_packet,
 };

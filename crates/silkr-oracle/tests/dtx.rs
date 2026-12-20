@@ -1,6 +1,6 @@
 use core::f64::consts::TAU;
 
-use silkr_core::{
+use silkr::{
     DecodeOptions, EncodeOptions, Encoder, Error, Header, Writer, decode_silk, get_duration,
     inspect_packet,
 };

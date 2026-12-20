@@ -46,7 +46,7 @@ Limit this checklist to 90 lines.
   The original 2,304 cases compared encoded packets and container bytes across six input rates,
   four packet sizes, four bit rates, three complexities, four DTX/FEC settings and two headers.
   Separate tests covered PCM and duration on a smaller set.
-- Session 17 cuts Node encoding, decoding, and duration over to `silkr-core`.
+- Session 17 cuts Node encoding, decoding, and duration over to `silkr`.
   `silkr-sys` compiles the SDK only for oracle tests; Node retains its 20 ms minimum PCM check.
 - Session 18 completes final hardening and audit: Rust (`tests/robustness.rs`) and Node
   (`tests/codec.test.ts`) stress suites cover fuzzed streams, oversized/zero-length packets,
@@ -88,7 +88,7 @@ the SDK capacity error even if a shorter termination symbol would fit.
 
 The default `robustness` suite exercises seeded PCM streams, bit flips, truncations,
 and arbitrary payloads. Run the extended version separately with
-`cargo test -q --release --locked -p silkr-core --test robustness randomized_soak -- --ignored --nocapture`.
+`cargo test -q --release --locked -p silkr --test robustness randomized_soak -- --ignored --nocapture`.
 Set `SILKR_SOAK_SEED` to a decimal u64 and `SILKR_SOAK_CASES` to a positive count
 (default 10,000). To replay a failure, use its printed case seed and a count of one.
 All matrix and randomized inputs are synthetic.

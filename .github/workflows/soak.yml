@@ -29,4 +29,4 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
           SILKR_SOAK_SEED: ${{ github.run_id }}
           SILKR_SOAK_CASES: '10000'
-        run: cargo test -q --release --locked -p silkr-core --test robustness randomized_soak -- --ignored --nocapture
+        run: cargo test -q --release --locked -p silkr --test robustness randomized_soak -- --ignored --nocapture

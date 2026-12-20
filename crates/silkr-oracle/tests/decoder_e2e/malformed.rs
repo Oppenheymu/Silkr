@@ -1,4 +1,4 @@
-use silkr_core::{
+use silkr::{
     DecodeOptions, Decoder, Error, Header, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, Packet,
     STANDARD_HEADER, SampleRate, TENCENT_HEADER, decode_silk, inspect_packet,
 };

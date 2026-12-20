@@ -1,6 +1,6 @@
 use std::env;
 
-use silkr_core::{
+use silkr::{
     BitRate, Complexity, DecodeOptions, EncodeOptions, Encoder, FRAME_DURATION_MS, Header,
     MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES, PacketLossPercentage, Writer, decode_silk,
 };
@@ -91,8 +91,8 @@ fn run_case(mut rng: u64) {
 
     // Exercise deep entropy decoding as well as framing errors.
     let start = match header {
-        Header::Tencent => silkr_core::TENCENT_HEADER.len(),
-        Header::Standard => silkr_core::STANDARD_HEADER.len(),
+        Header::Tencent => silkr::TENCENT_HEADER.len(),
+        Header::Standard => silkr::STANDARD_HEADER.len(),
     } + 2;
     let index = start + next_u32(&mut rng) as usize % (silk.len() - start);
     silk[index] ^= 1 << (next_u32(&mut rng) % 8);

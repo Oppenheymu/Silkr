@@ -1,4 +1,4 @@
-//! Internal module-level differential tests comparing `silkr-core` stages against the C SDK oracle.
+//! Internal module-level differential tests comparing `silkr` stages against the C SDK oracle.
 
 #![forbid(unsafe_code)]
 #![allow(
@@ -12,34 +12,34 @@
 
 extern crate alloc;
 
-#[path = "../../silkr-core/src/codec/mod.rs"]
+#[path = "../../silkr/src/codec/mod.rs"]
 mod codec;
-#[path = "../../silkr-core/src/decoder/mod.rs"]
+#[path = "../../silkr/src/decoder/mod.rs"]
 mod decoder;
-#[path = "../../silkr-core/src/dsp/mod.rs"]
+#[path = "../../silkr/src/dsp/mod.rs"]
 mod dsp;
-#[path = "../../silkr-core/src/encoder/mod.rs"]
+#[path = "../../silkr/src/encoder/mod.rs"]
 mod encoder;
-#[path = "../../silkr-core/src/entropy/mod.rs"]
+#[path = "../../silkr/src/entropy/mod.rs"]
 mod entropy;
-#[path = "../../silkr-core/src/error.rs"]
+#[path = "../../silkr/src/error.rs"]
 mod error;
-#[path = "../../silkr-core/src/fixed/mod.rs"]
+#[path = "../../silkr/src/fixed/mod.rs"]
 mod fixed;
-#[path = "../../silkr-core/src/framing.rs"]
+#[path = "../../silkr/src/framing.rs"]
 mod framing;
-#[path = "../../silkr-core/src/limits.rs"]
+#[path = "../../silkr/src/limits.rs"]
 mod limits;
 use limits::Limits;
-#[path = "../../silkr-core/src/lpc/mod.rs"]
+#[path = "../../silkr/src/lpc/mod.rs"]
 mod lpc;
-#[path = "../../silkr-core/src/options.rs"]
+#[path = "../../silkr/src/options.rs"]
 mod options;
-#[path = "../../silkr-core/src/pitch/mod.rs"]
+#[path = "../../silkr/src/pitch/mod.rs"]
 mod pitch;
-#[path = "../../silkr-core/src/resampler/mod.rs"]
+#[path = "../../silkr/src/resampler/mod.rs"]
 mod resampler;
-#[path = "../../silkr-core/src/tables/mod.rs"]
+#[path = "../../silkr/src/tables/mod.rs"]
 mod tables;
 
 use codec::define::{FRAME_DURATION_MS, MAX_FRAMES_PER_PACKET, MAX_PACKET_BYTES};

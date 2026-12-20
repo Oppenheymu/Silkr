@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use silkr_core::{
+use silkr::{
     BitRate, Complexity, Container, EncodeOptions, Encoder, Error, Header, InternalSampleRate,
     PacketLossPercentage, SampleRate, Writer, encode_silk, inspect_packet,
 };
@@ -195,7 +195,7 @@ fn reconfiguration_preserves_history_during_bandwidth_and_input_rate_changes() {
             payload, expected,
             "{options:?}, {frames} frames, packet {index}"
         );
-        let info = inspect_packet(silkr_core::Packet {
+        let info = inspect_packet(silkr::Packet {
             offset: 0,
             payload: &payload,
         })

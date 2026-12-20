@@ -8,11 +8,11 @@ export type SyncEncodeOptions = EncodeOptions & { signal?: never }
 export type SyncDecodeOptions = DecodeOptions & { signal?: never }
 
 export type SilkrErrorCode =
-  | 'INVALID_INPUT' | 'INVALID_OPTION' | 'EMPTY_PCM' | 'INCOMPLETE_SAMPLE' | 'PCM_TOO_SHORT'
-  | 'INVALID_HEADER' | 'EMPTY_STREAM' | 'MISSING_TRAILER' | 'TRAILING_DATA' | 'TRUNCATED_LENGTH'
-  | 'PACKET_TOO_LARGE' | 'TRUNCATED_PACKET' | 'CORRUPT_PACKET' | 'MISSING_PACKET'
-  | 'DURATION_OVERFLOW' | 'CODEC_ERROR' | 'LIMIT_EXCEEDED' | 'ALLOCATION_FAILED' | 'ABORTED'
-  | 'INVALID_WAV' | 'UNSUPPORTED_WAV' | 'INVALID_STATE'
+    | 'INVALID_INPUT' | 'INVALID_OPTION' | 'EMPTY_PCM' | 'INCOMPLETE_SAMPLE' | 'PCM_TOO_SHORT'
+    | 'INVALID_HEADER' | 'EMPTY_STREAM' | 'MISSING_TRAILER' | 'TRAILING_DATA' | 'TRUNCATED_LENGTH'
+    | 'PACKET_TOO_LARGE' | 'TRUNCATED_PACKET' | 'CORRUPT_PACKET' | 'MISSING_PACKET'
+    | 'DURATION_OVERFLOW' | 'CODEC_ERROR' | 'LIMIT_EXCEEDED' | 'ALLOCATION_FAILED' | 'ABORTED'
+    | 'INVALID_WAV' | 'UNSUPPORTED_WAV' | 'INVALID_STATE'
 
 export interface SilkrError extends Error { readonly code: SilkrErrorCode }
 export function isSilkrError(error: unknown): error is SilkrError
@@ -36,20 +36,20 @@ export function pcmToWav(pcm: Uint8Array, sampleRate: SampleRate): Buffer
 export interface StreamEncodeOptions extends SyncEncodeOptions { framesPerPacket?: 1 | 2 | 3 | 4 | 5 }
 
 declare class PacketStream {
-  /** Consume the iterator completely before reusing the chunk or stream. */
-  write(chunk: Uint8Array): Generator<Buffer, void, unknown>
-  /** Emit complete buffered frames without adding padding. */
-  flush(): Buffer
-  /** Finalize and close. Partial final PCM frames are zero-padded. */
-  finish(): Buffer
-  reset(): void
-  close(): void
+    /** Consume the iterator completely before reusing the chunk or stream. */
+    write(chunk: Uint8Array): Generator<Buffer, void, unknown>
+    /** Emit complete buffered frames without adding padding. */
+    flush(): Buffer
+    /** Finalize and close. Partial final PCM frames are zero-padded. */
+    finish(): Buffer
+    reset(): void
+    close(): void
 }
 export class SilkEncoder extends PacketStream {
-  constructor(options?: StreamEncodeOptions)
+    constructor(options?: StreamEncodeOptions)
 }
 export class SilkDecoder extends PacketStream {
-  constructor(options?: SyncDecodeOptions)
+    constructor(options?: SyncDecodeOptions)
 }
 
 export type ByteSource = Iterable<Uint8Array> | AsyncIterable<Uint8Array>

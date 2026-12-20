@@ -1,7 +1,7 @@
 use crate::{CodecResult, codec_result, input_view};
 use napi::{Env, Result, bindgen_prelude::ArrayBuffer};
 use napi_derive::napi;
-use silkr_core::{Container, Error, FRAME_DURATION_MS, Header, inspect_packet};
+use silkr::{Container, Error, FRAME_DURATION_MS, Header, inspect_packet};
 
 /// Stream metadata read without synthesizing PCM.
 #[napi(object, object_from_js = false)]

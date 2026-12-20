@@ -1,4 +1,4 @@
-use silkr_core::{
+use silkr::{
     DecodeOptions, EncodeOptions, Encoder, Error, Header, Limits, SampleRate, Writer, decode_silk,
     decode_silk_controlled, decode_silk_with_limits, duration_ms, encode_silk,
     encode_silk_controlled, encode_silk_with_limits,
@@ -108,7 +108,7 @@ fn cancellation_and_budget_stop_processing_before_the_tail() -> Result<(), Error
     });
     assert_eq!(result, Err(Error::Aborted));
     assert_eq!(checks, 3);
-    let mut silk = silkr_core::TENCENT_HEADER.to_vec();
+    let mut silk = silkr::TENCENT_HEADER.to_vec();
     silk.extend_from_slice(&[0; 200]);
     silk.push(1);
     let decode = DecodeOptions::default();

@@ -1,6 +1,6 @@
 use std::thread;
 
-use silkr_core::{
+use silkr::{
     BitRate, Complexity, DecodeOptions, EncodeOptions, Encoder, Error, InternalSampleRate,
     MAX_FRAMES_PER_PACKET, PacketLossPercentage, SampleRate, decode_silk, encode_silk,
 };

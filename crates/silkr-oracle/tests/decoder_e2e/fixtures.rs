@@ -1,4 +1,4 @@
-use silkr_core::{Header, SampleRate, Writer};
+use silkr::{Header, SampleRate, Writer};
 use silkr_oracle::oracle::dec_api as sdk;
 
 use super::pcm::{Signal, pcm_input};

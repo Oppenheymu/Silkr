@@ -4,7 +4,7 @@
 //! host-supplied address is ever dereferenced. The module imports no callbacks.
 
 use core::cell::RefCell;
-use silkr_core::{
+use silkr::{
     DecodeOptions, EncodeOptions, Error, Limits, decode_silk_with_limits, duration_ms,
     encode_silk_with_limits,
 };

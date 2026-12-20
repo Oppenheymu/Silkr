@@ -9,14 +9,14 @@
 100% pure Rust fixed-point SILK v3 codec for Node.js, TypeScript, and Rust, with native Tencent QQ framing (`\x02#!SILK_V3`).
 
 - **Bit-exact** for valid packets in the SDK differential suite. When the Skype SDK advertises LBRR that cannot fit, Silkr emits the main audio with a valid final symbol.
-- **Memory-safe & portable**: `silkr-core` is `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, zero external dependencies, and compiles to `wasm32-unknown-unknown`.
+- **Memory-safe & portable**: `silkr` is `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, zero external dependencies, and compiles to `wasm32-unknown-unknown`.
 - **Zero C toolchain**: Production Rust and N-API builds require no C compiler; the reference C SDK lives strictly inside an unpublished test oracle crate.
 
 ## Workspace Architecture
 
 | Crate | Scope | Notes |
 | --- | --- | --- |
-| `crates/silkr-core` | Core fixed-point encoder, decoder, packet inspector, container framing | `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, `wasm32` ready |
+| `crates/silkr` | Core fixed-point encoder, decoder, packet inspector, container framing | `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, `wasm32` ready |
 | `crates/silkr-napi` | N-API bindings (`silkr`, platform packages `@silkr/silkr-*`) | Sync & libuv-backed async APIs, borrowed sync input, copied async input |
 | `crates/silkr-oracle` | Differential test oracle compiling vendored Skype SILK SDK 1.0.9 | Excluded from `default-members`, never linked into release artifacts |
 
@@ -154,12 +154,12 @@ views, detached arrays and shared buffers are rejected.
 | Arithmetic overflow or codec failure | `DURATION_OVERFLOW`, `CODEC_ERROR` |
 | Malformed or unsupported WAV | `INVALID_WAV`, `UNSUPPORTED_WAV` |
 
-## Rust (`silkr-core`)
+## Rust (`silkr`)
 
 ```rust
-use silkr_core::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
+use silkr::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
 
-fn main() -> Result<(), silkr_core::Error> {
+fn main() -> Result<(), silkr::Error> {
     let options = EncodeOptions {
         sample_rate: SampleRate::Hz24000,
         bit_rate: BitRate::try_from(48000)?,
@@ -197,7 +197,7 @@ cargo test --locked --workspace
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 rustup target add wasm32-unknown-unknown
-cargo check --locked -p silkr-core --target wasm32-unknown-unknown
+cargo check --locked -p silkr --target wasm32-unknown-unknown
 
 # Node.js addon build and tests
 cd crates/silkr-napi
@@ -254,14 +254,14 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 100% 纯 Rust 定点实现的 SILK v3 音频编解码库，面向 Node.js、TypeScript 与 Rust，原生支持腾讯 QQ SILK v3 封装格式（`\x02#!SILK_V3`）。
 
 - **SDK compatibility** applies to valid packets. Silkr omits an oversized LBRR suffix and corrects its termination symbol.
-- **内存安全与可移植**：`silkr-core` 采用 `#![no_std]`（依赖 `alloc`）、`#![forbid(unsafe_code)]`、零外部依赖，支持直接编译至 `wasm32-unknown-unknown`。
+- **内存安全与可移植**：`silkr` 采用 `#![no_std]`（依赖 `alloc`）、`#![forbid(unsafe_code)]`、零外部依赖，支持直接编译至 `wasm32-unknown-unknown`。
 - **零 C 工具链**：生产环境的 Rust 与 N-API 构建均不依赖 C 编译器；C 参考实现仅存在于不发布的差分测试 crate 中。
 
 ## Workspace 架构
 
 | Crate | 职责范围 | 说明 |
 | --- | --- | --- |
-| `crates/silkr-core` | 核心定点编码器、解码器、包解析器与容器帧封装 | `#![no_std]`（`alloc`）、`#![forbid(unsafe_code)]`、`wasm32` 就绪 |
+| `crates/silkr` | 核心定点编码器、解码器、包解析器与容器帧封装 | `#![no_std]`（`alloc`）、`#![forbid(unsafe_code)]`、`wasm32` 就绪 |
 | `crates/silkr-napi` | N-API 绑定（`silkr` 及平台包 `@silkr/silkr-*`） | Borrowed sync input, copied async input |
 | `crates/silkr-oracle` | 差分测试基准，编译内置的 Skype SILK SDK 1.0.9 | 排除在 `default-members` 之外，绝不链接进发布产物 |
 
@@ -326,12 +326,12 @@ const decodedPcm = await decode(silk, { sampleRate: 24000 })
 
 See [error codes](#error-codes), [resource limits](#resource-limits-and-cancellation) and [streaming](#streaming-inspection-and-wav).
 
-## Rust (`silkr-core`)
+## Rust (`silkr`)
 
 ```rust
-use silkr_core::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
+use silkr::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
 
-fn main() -> Result<(), silkr_core::Error> {
+fn main() -> Result<(), silkr::Error> {
     let options = EncodeOptions {
         sample_rate: SampleRate::Hz24000,
         bit_rate: BitRate::try_from(48000)?,
@@ -354,7 +354,7 @@ cargo test --locked --workspace
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 rustup target add wasm32-unknown-unknown
-cargo check --locked -p silkr-core --target wasm32-unknown-unknown
+cargo check --locked -p silkr --target wasm32-unknown-unknown
 
 # Node.js 原生扩展构建与测试
 cd crates/silkr-napi

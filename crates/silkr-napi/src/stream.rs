@@ -6,9 +6,7 @@ use napi::{
     bindgen_prelude::{ArrayBuffer, Buffer},
 };
 use napi_derive::napi;
-use silkr_core::{
-    Decoder, Encoder, Error, MAX_FRAMES_PER_PACKET, Packet, SampleRate, inspect_packet,
-};
+use silkr::{Decoder, Encoder, Error, MAX_FRAMES_PER_PACKET, Packet, SampleRate, inspect_packet};
 
 const MAX_SAMPLES: usize = SampleRate::Hz48000.samples_per_frame() * MAX_FRAMES_PER_PACKET;
 

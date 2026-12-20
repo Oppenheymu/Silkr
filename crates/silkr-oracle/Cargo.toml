@@ -12,7 +12,7 @@ publish = false
 cc = "1.2"
 
 [dev-dependencies]
-silkr-core.workspace = true
+silkr.workspace = true
 
 [lints]
 workspace = true

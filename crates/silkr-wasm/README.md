@@ -1,7 +1,7 @@
 # Silkr for WebAssembly
 
 This independent Cargo workspace builds a synchronous WebAssembly adapter over
-`silkr-core`. The binary needs no C SDK, native addon, WASI runtime or JavaScript
+`silkr`. The binary needs no C SDK, native addon, WASI runtime or JavaScript
 imports. Use the bundled ES module with a modern browser or Node.js supporting
 WebAssembly, BigInt, TextDecoder and Object.hasOwn.
 
@@ -70,5 +70,5 @@ copies, codec state and the wasm32 address space.
 
 The wrapper rejects unknown options. Catch errors by their `code` property,
 including `INVALID_INPUT`, `INVALID_OPTION`, `LIMIT_EXCEEDED`, `ALLOCATION_FAILED`
-and [core codec errors](../silkr-core/src/error.rs). A host allocation failure
+and [core codec errors](../silkr/src/error.rs). A host allocation failure
 or a WebAssembly trap may still surface as a runtime exception.

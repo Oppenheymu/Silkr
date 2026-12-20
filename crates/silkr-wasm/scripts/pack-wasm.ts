@@ -64,8 +64,8 @@ const cargo = JSON.parse(execFileSync('cargo', [
     'metadata', '--locked', '--no-deps', '--format-version', '1',
     '--manifest-path', join(repoRoot, 'Cargo.toml'),
 ], { encoding: 'utf8' })) as CargoMetadata
-const workspaceVersion = cargo.packages.find(({ name }) => name === 'silkr-core')?.version
-assert.equal(manifest.version, workspaceVersion, 'Version mismatch between @silkr/wasm and silkr-core')
+const workspaceVersion = cargo.packages.find(({ name }) => name === 'silkr')?.version
+assert.equal(manifest.version, workspaceVersion, 'Version mismatch between @silkr/wasm and silkr')
 
 const rawNpmExecPath = process.env.npm_execpath
 if (!rawNpmExecPath) {

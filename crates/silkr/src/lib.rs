@@ -1,9 +1,9 @@
 //! Portable fixed-point SILK v3 encoding, decoding, and container framing.
 //!
 //! ```rust
-//! use silkr_core::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
+//! use silkr::{BitRate, DecodeOptions, EncodeOptions, SampleRate, decode_silk, duration_ms, encode_silk};
 //!
-//! fn main() -> Result<(), silkr_core::Error> {
+//! fn main() -> Result<(), silkr::Error> {
 //!     let options = EncodeOptions {
 //!         sample_rate: SampleRate::Hz24000,
 //!         bit_rate: BitRate::try_from(48000)?,

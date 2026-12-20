@@ -1,5 +1,5 @@
 [package]
-name = "silkr-core"
+name = "silkr"
 description = "Pure Rust fixed-point SILK v3 audio codec and framing"
 version.workspace = true
 edition.workspace = true

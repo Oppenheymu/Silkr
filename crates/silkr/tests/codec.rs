@@ -2,14 +2,14 @@
 
 use core::f64::consts::TAU;
 
-use silkr_core::{
+use silkr::{
     BitRate, Container, DecodeOptions, EncodeOptions, Encoder, Error, Header, PacketLossPercentage,
     STANDARD_HEADER, SampleRate, TENCENT_HEADER, Writer, decode_silk as decode,
     encode_silk as encode, inspect_packet,
 };
 
 fn get_duration(silk: &[u8]) -> Result<u64, Error> {
-    silkr_core::get_duration(silk, |packet| Ok(inspect_packet(packet)?.frames().len()))
+    silkr::get_duration(silk, |packet| Ok(inspect_packet(packet)?.frames().len()))
 }
 
 fn tone(rate: SampleRate, frames: usize) -> Vec<u8> {

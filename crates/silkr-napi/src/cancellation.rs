@@ -1,6 +1,6 @@
 use core::sync::atomic::{AtomicBool, Ordering};
 use napi_derive::napi;
-use silkr_core::Error;
+use silkr::Error;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 /// Single-use handle. Only the worker task owns the snapshot.

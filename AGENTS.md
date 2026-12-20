@@ -14,25 +14,25 @@
 
 Maintain strict Cargo workspace separation:
 
-1. `crates/silkr-core`:
+1. `crates/silkr`:
    - Pure Rust, `#![no_std]` with `extern crate alloc`, `#![forbid(unsafe_code)]`, and zero external dependencies.
    - Owns Tencent SILK v3 container framing (`\x02#!SILK_V3` header, 2-byte little-endian frame length prefix, omitting standard `\xff\xff` trailer when Tencent mode is enabled), strongly typed configuration/error models, and the pure-Rust fixed-point SILK v3 encoder/decoder.
    - Zero OS, filesystem, or Node.js dependencies to guarantee `wasm32` compatibility.
 
 2. `crates/silkr-napi` (`publish = false`, npm package `silkr`):
-   - Thin `napi-rs` binding layer over `silkr-core`, together with the npm package manifest, TypeScript definitions, tests, and release scripts.
+   - Thin `napi-rs` binding layer over `silkr`, together with the npm package manifest, TypeScript definitions, tests, and release scripts.
    - Exposes both synchronous (`encodeSync`, `decodeSync`) and non-blocking `AsyncTask` (`encode`, `decode`) APIs using zero-copy `Buffer` / `Uint8Array` transfers.
    - Preserve exact npm metadata for OIDC Trusted Publishers provenance validation: `name`: `"silkr"`, `napi.binaryName`: `"silkr"`, `napi.packageName`: `"@silkr/silkr"`, `repository.url`: exact GitHub casing (`Silkr.git`), and `repository.directory`: `"crates/silkr-napi"`.
 
 3. `crates/silkr-oracle` (`publish = false`, excluded from `default-members`):
    - Compiles the vendored Skype SILK SDK v1.0.9 (FIX / fixed-point implementation under `crates/silkr-oracle/vendor/silk/`) via the `cc` crate.
    - All FFI `unsafe` code MUST be strictly isolated inside this crate.
-   - Serves strictly as the bit-exact reference oracle and hosts differential parity tests against `silkr-core`.
+   - Serves strictly as the bit-exact reference oracle and hosts differential parity tests against `silkr`.
 
 ## Engineering Standards
 
 - **Rust Safety & Modularity**:
-  - `silkr-core` must enforce `#![forbid(unsafe_code)]`.
+  - `silkr` must enforce `#![forbid(unsafe_code)]`.
   - Every `unsafe` block in `silkr-oracle` or `silkr-napi` must carry an explicit `// SAFETY:` comment explaining the invariant.
   - When porting fixed-point C macros to Rust, preserve exact two's-complement wrapping/saturation semantics (`wrapping_*`, `saturating_*`, explicit `i64` widening) and verify bit-exact parity against `silkr-oracle`.
   - Keep source files modular and concise (target under 300 lines per file where practical).
@@ -57,7 +57,7 @@ Run the relevant checks locally before completing code changes. To keep agent co
   - `cargo clippy -q --locked --workspace --all-targets -- -D warnings`
   - `cargo test -q --locked --workspace`
 - **Portable core (`wasm32`)**:
-  - `cargo check -q --locked -p silkr-core --target wasm32-unknown-unknown`
+  - `cargo check -q --locked -p silkr --target wasm32-unknown-unknown`
 - **Node.js / TypeScript package** (inside `crates/silkr-napi`):
   - `npm run --silent build`
   - `npm run --silent typecheck`

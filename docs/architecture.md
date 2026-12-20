@@ -4,10 +4,10 @@ Keep this guide within 60 lines. Track the sequence in [migration-status.md](mig
 
 ## Crate boundaries
 
-- `silkr-core` owns framing, configuration, errors, and the Rust codec. It
+- `silkr` owns framing, configuration, errors, and the Rust codec. It
   uses `no_std` with `alloc`, forbids unsafe code, and has zero external
   dependencies.
-- `silkr-napi` (`crates/silkr-napi`) calls `silkr-core` for encoding, decoding,
+- `silkr-napi` (`crates/silkr-napi`) calls `silkr` for encoding, decoding,
   and duration, and owns the npm package manifest, TypeScript definitions, tests,
   and release scripts. Sync calls read the input view directly. Async calls
   snapshot the input before dispatching to libuv. Each stream owns its codec state.
@@ -16,7 +16,7 @@ Keep this guide within 60 lines. Track the sequence in [migration-status.md](mig
 - `silkr-oracle` (`crates/silkr-oracle`, unpublished and excluded from
   `default-members`) compiles the vendored Skype SILK SDK 1.0.9 under
   `crates/silkr-oracle/vendor/silk/` and hosts all differential parity tests
-  against `silkr-core`. C FFI and the associated safety invariants belong here.
+  against `silkr`. C FFI and the associated safety invariants belong here.
 - `silkr-wasm` is an independent workspace with a per-instance exchange buffer.
 
 ## Rust modules
@@ -55,6 +55,6 @@ Register each native reference bridge in `build_oracle` in `silkr-oracle`'s
 and document each unsafe block. Use the original C routine to compute the
 expected result, with bridge guards for inputs outside its defined domain.
 
-Keep pure-Rust API tests under `crates/silkr-core/tests` and C-SDK differential
+Keep pure-Rust API tests under `crates/silkr/tests` and C-SDK differential
 tests under `crates/silkr-oracle/tests`. CI checks the core for wasm32 and runs
 the standalone WebAssembly adapter in Node.

@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use silkr_core::{
+use silkr::{
     Container, DecodeOptions, Decoder, Error, Header, Packet, SampleRate, decode_silk,
     inspect_packet,
 };
@@ -252,7 +252,7 @@ fn initial_loss_is_supported_at_every_output_rate_and_can_be_disabled() {
                 }
             ),
             Err(Error::MissingPacket {
-                offset: silkr_core::TENCENT_HEADER.len()
+                offset: silkr::TENCENT_HEADER.len()
             })
         );
     }
