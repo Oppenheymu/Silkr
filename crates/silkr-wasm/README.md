@@ -12,7 +12,7 @@ Run from the repository root with Rust 1.88 or later and the default Cargo targe
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo build --release --locked --manifest-path crates/silkr-wasm/Cargo.toml --target wasm32-unknown-unknown
-node crates/silkr-wasm/test.mjs
+node crates/silkr-wasm/tests/wasm.test.ts
 ```
 
 The test executes the built module in Node.js, checks fixed native Rust reference
@@ -21,7 +21,7 @@ recovery after errors. The test uses synthetic audio.
 
 ## Use in a browser
 
-Serve `index.mjs` and `target/wasm32-unknown-unknown/release/silkr_wasm.wasm` together
+Serve `lib/index.mjs` and `target/wasm32-unknown-unknown/release/silkr_wasm.wasm` together
 in one directory. Load only the trusted module built from this source.
 Include the repository's `LICENSE` and `NOTICE` with redistributed copies.
 

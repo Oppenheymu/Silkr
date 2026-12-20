@@ -1,0 +1,106 @@
+name: wasm package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish @silkr/wasm to npm with Trusted Publishing
+        type: boolean
+        default: false
+      version:
+        description: Package version to publish when publishing is enabled
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and pack @silkr/wasm
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Rust with wasm32 target
+        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm-release
+          workspaces: crates/silkr-wasm
+      - name: Build, test and pack @silkr/wasm
+        working-directory: crates/silkr-wasm
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          cargo build --release --locked --target wasm32-unknown-unknown
+          npm run test
+          npm run pack:release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wasm-tarball
+          path: crates/silkr-wasm/target/wasm-release/*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  smoke:
+    name: Install and test @silkr/wasm
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: wasm-tarball
+          path: crates/silkr-wasm/target/wasm-release
+      - name: Verify the installed package
+        working-directory: crates/silkr-wasm
+        run: npm run test:package -- target/wasm-release
+
+  publish:
+    name: Publish @silkr/wasm to npm
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'Oppenheymu/Silkr'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    environment: npm
+    concurrency:
+      group: wasm-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: wasm-tarball
+          path: crates/silkr-wasm/target/wasm-release
+      - name: Publish @silkr/wasm
+        working-directory: crates/silkr-wasm
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/publish-wasm.ts target/wasm-release

@@ -1,0 +1,82 @@
+name: crates.io
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish silkr-core to crates.io with Trusted Publishing
+        type: boolean
+        default: false
+      version:
+        description: Crate version to publish when publishing is enabled
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify silkr-core package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: crates-verify
+      - name: Check packaged metadata, docs and licenses
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: node scripts/check-core-package.mjs
+      - name: Dry-run cargo publish
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: cargo publish --dry-run --locked -p silkr-core
+
+  publish:
+    name: Publish silkr-core to crates.io
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'Oppenheymu/Silkr'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    concurrency:
+      group: crates-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Authenticate with crates.io Trusted Publishing
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Verify requested version and publish silkr-core
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          ACTUAL_VERSION="$(cargo metadata --locked --no-deps --format-version 1 | node -e "const data = JSON.parse(require('node:fs').readFileSync(0, 'utf8')); console.log(data.packages.find((p) => p.name === 'silkr-core').version);")"
+          if [ "$ACTUAL_VERSION" != "$RELEASE_VERSION" ]; then
+            echo "Version mismatch: requested '$RELEASE_VERSION', crate is '$ACTUAL_VERSION'" >&2
+            exit 1
+          fi
+          cargo publish --locked -p silkr-core

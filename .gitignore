@@ -4,3 +4,4 @@
 /crates/silkr-napi/artifacts/
 /crates/silkr-napi/lib/*.node
 /crates/silkr-napi/lib/native.cjs
+/crates/silkr-wasm/target/

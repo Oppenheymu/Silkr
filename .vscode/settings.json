@@ -11,6 +11,7 @@
         "Cargo.toml": "Cargo.lock, build.rs",
         "LICENSE": "NOTICE",
         "index.cjs": "index.d.ts",
+        "index.mjs": "index.d.ts",
         "native.cjs": "native.d.cts, bindings-header.d.ts, *.node"
     },
     "files.exclude": {

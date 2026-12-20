@@ -1,0 +1,38 @@
+{
+  "name": "@silkr/wasm",
+  "version": "1.1.0",
+  "description": "WebAssembly build of the pure Rust SILK v3 audio codec with Tencent QQ framing",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Oppenheymu/Silkr.git",
+    "directory": "crates/silkr-wasm"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "main": "lib/index.mjs",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.mjs"
+    },
+    "./silkr_wasm.wasm": "./silkr_wasm.wasm"
+  },
+  "files": [
+    "lib/index.mjs",
+    "lib/index.d.ts",
+    "silkr_wasm.wasm",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node tests/wasm.test.ts",
+    "pack:release": "node scripts/pack-wasm.ts",
+    "test:package": "node scripts/test-wasm-install.ts"
+  }
+}
