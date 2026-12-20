@@ -1,6 +1,6 @@
 # Silkr
 
-[![Verify](https://img.shields.io/github/actions/workflow/status/Oppenheymu/Silkr/verify.yml?style=flat-square&label=verify)](https://github.com/Oppenheymu/Silkr/actions/workflows/verify.yml)&emsp;[![npm](https://img.shields.io/npm/v/silkr?style=flat-square)](https://www.npmjs.com/package/silkr)&emsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&emsp;[![MSRV: 1.88](https://img.shields.io/badge/rustc-1.88%2B-orange?style=flat-square)](https://github.com/Oppenheymu/Silkr/blob/main/Cargo.toml)
+[![Verify](https://img.shields.io/github/actions/workflow/status/Oppenheymu/Silkr/verify.yml?style=flat-square&label=verify)](https://github.com/Oppenheymu/Silkr/actions/workflows/verify.yml)&emsp;[![crates.io](https://img.shields.io/crates/v/silkr?style=flat-square)](https://crates.io/crates/silkr)&emsp;[![npm](https://img.shields.io/npm/v/silkr?style=flat-square)](https://www.npmjs.com/package/silkr)&emsp;[![wasm](https://img.shields.io/npm/v/@silkr/wasm?style=flat-square&label=wasm)](https://www.npmjs.com/package/@silkr/wasm)&emsp;[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)&emsp;[![MSRV: 1.88](https://img.shields.io/badge/rustc-1.88%2B-orange?style=flat-square)](https://github.com/Oppenheymu/Silkr/blob/main/Cargo.toml)
 
 [中文](#zh-cn)
 
@@ -18,6 +18,7 @@
 | --- | --- | --- |
 | `crates/silkr` | Core fixed-point encoder, decoder, packet inspector, container framing | `#![no_std]` (`alloc`), `#![forbid(unsafe_code)]`, `wasm32` ready |
 | `crates/silkr-napi` | N-API bindings (`silkr`, platform packages `@silkr/silkr-*`) | Sync & libuv-backed async APIs, borrowed sync input, copied async input |
+| `crates/silkr-wasm` | Standalone WebAssembly package (`@silkr/wasm`) | Zero-import `wasm32-unknown-unknown` build with TypeScript definitions |
 | `crates/silkr-oracle` | Differential test oracle compiling vendored Skype SILK SDK 1.0.9 | Excluded from `default-members`, never linked into release artifacts |
 
 ## Codec & Framing Contract
@@ -35,8 +36,8 @@
 npm install silkr
 ```
 
-Release targets include Windows x64, macOS x64/arm64 and Linux x64/arm64 (GNU and musl).
-Linux arm64 packages require a release built with the expanded matrix.
+Prebuilt binaries cover Windows x64/arm64, macOS x64/arm64, and Linux x64/arm64 (GNU and musl).
+For WebAssembly environments, install `@silkr/wasm`.
 Requires Node.js `^20.17.0 || ^22.13.0 || >=23.5.0`.
 
 ```ts
@@ -263,6 +264,7 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 | --- | --- | --- |
 | `crates/silkr` | 核心定点编码器、解码器、包解析器与容器帧封装 | `#![no_std]`（`alloc`）、`#![forbid(unsafe_code)]`、`wasm32` 就绪 |
 | `crates/silkr-napi` | N-API 绑定（`silkr` 及平台包 `@silkr/silkr-*`） | Borrowed sync input, copied async input |
+| `crates/silkr-wasm` | 独立 WebAssembly 包（`@silkr/wasm`） | 零导入 `wasm32-unknown-unknown` 构建与 TypeScript 类型声明 |
 | `crates/silkr-oracle` | 差分测试基准，编译内置的 Skype SILK SDK 1.0.9 | 排除在 `default-members` 之外，绝不链接进发布产物 |
 
 ## 编解码与封装约定
@@ -280,7 +282,8 @@ MIT. The pure Rust codec is derived from the Skype SILK SDK 1.0.9 fixed-point al
 npm install silkr
 ```
 
-Release targets include Windows x64, macOS x64/arm64 and Linux x64/arm64 (GNU and musl). Linux arm64 availability depends on the package version.
+预编译平台覆盖 Windows x64/arm64、macOS x64/arm64 以及 Linux x64/arm64（GNU 与 musl）。
+WebAssembly 环境可安装独立包 `@silkr/wasm`。
 Node.js 版本要求：`^20.17.0 || ^22.13.0 || >=23.5.0`。
 
 ```ts
