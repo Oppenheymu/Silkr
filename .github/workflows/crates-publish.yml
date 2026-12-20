@@ -41,7 +41,9 @@ jobs:
       - name: Check packaged metadata, docs and licenses
         env:
           RUSTUP_TOOLCHAIN: stable
-        run: node scripts/check-core-package.ts
+        run: |
+          cargo fetch --locked
+          node scripts/check-core-package.ts
       - name: Dry-run cargo publish
         env:
           RUSTUP_TOOLCHAIN: stable
